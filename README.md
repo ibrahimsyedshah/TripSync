@@ -1,4 +1,4 @@
-# Collaborative Trip Planner 
+# TripSync
 ELEC5619_Practical03_Group_11
 
 ## Project Overview
@@ -15,8 +15,7 @@ ELEC5619_Practical03_Group_11
 * **Cost splitting:** Add expenses, auto-calculate per-person shares (equal/percentage/custom), settle-up summaries.
 * **Shared calendar export:** One-click iCal/Google/Outlook export; automatic timezone handling.
 * **Invites & roles:** Owner, Editor, Viewer permissions; link or email invites.
-* **Notifications:** Change summaries, expense reminders, payment status nudges.
-* **Offline-tolerant mobile view:** Read & queue edits when offline; sync on reconnect.
+* **Mobile view:** Read & make edits on other devices.
 
 ## High-Level Goals & Success Metrics
 
