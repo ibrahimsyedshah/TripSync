@@ -1,0 +1,39 @@
+HELP.md
+
+# Gradle
+.gradle
+tripsync/build/
+!tripsync/gradle/wrapper/gradle-wrapper.jar
+!tripsync/**/src/main/**/build/
+!tripsync/**/src/test/**/build/
+
+# STS
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+tripsync/bin/
+!tripsync/**/src/main/**/bin/
+!tripsync/**/src/test/**/bin/
+
+# IntelliJ IDEA
+.idea
+*.iws
+*.iml
+*.ipr
+tripsync/out/
+!tripsync/**/src/main/**/out/
+!tripsync/**/src/test/**/out/
+
+# NetBeans
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+# VS Code
+.vscode/
