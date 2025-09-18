@@ -85,6 +85,7 @@ Open two terminals, one for backend and one for frontend
 ### Backend
 
 * Open a terminal
+* Set environmental variables to connect to database
 * Run TripsyncApplication.java
 
 ### Frontend
