@@ -77,3 +77,21 @@ ELEC5619_Practical03_Group_11
 * Manage staging and production environments, monitoring, and alerting.
 * Perform security scans and performance tuning.
 * Own automated and manual testing to ensure stable releases.
+
+## How to run
+
+Open two terminals, one for backend and one for frontend
+
+### Backend
+
+* Open a terminal
+* Set environmental variables to connect to database
+* Run TripsyncApplication.java
+
+### Frontend
+
+* Open another terminal
+* Navigate to frontend project folder `cd tripsync_frontend`
+* Install dependencies (needed for first run and when dependencies change) `npm install`
+* Start development server `npm start`
+* If browser does not automatically open, open browser and go to `http://localhost:3000`
