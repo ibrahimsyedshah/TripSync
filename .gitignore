@@ -1,13 +1,15 @@
-HELP.md
+# =====================
+# Backend (Spring/Java)
+# =====================
 
 # Gradle
 .gradle
-tripsync/build/
-!tripsync/gradle/wrapper/gradle-wrapper.jar
-!tripsync/**/src/main/**/build/
-!tripsync/**/src/test/**/build/
+tripsync_backend/build/
+!tripsync_backend/gradle/wrapper/gradle-wrapper.jar
+!tripsync_backend/**/src/main/**/build/
+!tripsync_backend/**/src/test/**/build/
 
-# STS
+# Eclipse / STS
 .apt_generated
 .classpath
 .factorypath
@@ -15,25 +17,51 @@ tripsync/build/
 .settings
 .springBeans
 .sts4-cache
-tripsync/bin/
-!tripsync/**/src/main/**/bin/
-!tripsync/**/src/test/**/bin/
+tripsync_backend/bin/
+!tripsync_backend/**/src/main/**/bin/
+!tripsync_backend/**/src/test/**/bin/
 
 # IntelliJ IDEA
 .idea
 *.iws
 *.iml
 *.ipr
-tripsync/out/
-!tripsync/**/src/main/**/out/
-!tripsync/**/src/test/**/out/
+tripsync_backend/out/
+!tripsync_backend/**/src/main/**/out/
+!tripsync_backend/**/src/test/**/out/
 
 # NetBeans
 /nbproject/private/
-/nbbuild/
-/dist/
-/nbdist/
-/.nb-gradle/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
 
-# VS Code
+# =====================
+# Frontend (React/Node)
+# =====================
+
+# dependencies
+tripsync_frontend/node_modules
+tripsync_frontend/.pnp
+tripsync_frontend/.pnp.js
+
+# testing
+tripsync_frontend/coverage
+
+# production
+tripsync_frontend/build
+
+# misc
+tripsync_frontend/.DS_Store
+tripsync_frontend/.env.local
+tripsync_frontend/.env.development.local
+tripsync_frontend/.env.test.local
+tripsync_frontend/.env.production.local
+tripsync_frontend/npm-debug.log*
+tripsync_frontend/yarn-debug.log*
+tripsync_frontend/yarn-error.log*
+tripsync_frontend/pnpm-debug.log*
+
+# Editor directories and files
 .vscode/
