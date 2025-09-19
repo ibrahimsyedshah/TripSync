@@ -1,11 +1,17 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import backgroundImage from "../assets/kayaking2.jpg";
 
+const BASE_URL = "http://localhost:8081/api/users";
+
 export default function Signup() {
+  const navigate = useNavigate();
+
   const [form, setForm] = useState({
     username: "",
     email: "",
     password: "",
+    profilePicture: "Default",
   });
 
   const handleChange = (e) => {
@@ -15,7 +21,23 @@ export default function Signup() {
   const handleSubmit = (e) => {
     e.preventDefault();
     console.log("Form submitted:", form);
-    // TODO: send to backend API
+    
+    fetch(BASE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Server response:", data)
+
+        if (data && data.userId) {
+          navigate("/dashboard");
+        } else {
+          alert("Signup failed: " + (data.message || "Unknown error"));
+        }
+      })
+      .catch((err) => console.error("Error:", err));
   };
 
   return (
