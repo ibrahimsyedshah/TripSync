@@ -1,12 +1,13 @@
 import React, { useState } from "react";
 import "../signin.css";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../AuthContext";
 
 export default function Signin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
+  const { signIn } = useAuth();
   const navigate = useNavigate();
 
   const onSubmit = async (e) => {
@@ -21,10 +22,10 @@ export default function Signin() {
 
       if (response.ok) {
         const data = await response.json();
-        // data might contain user info or a token
-        console.log("Signed in:", data);
-        navigate("http://localhost:3000/home");
-        alert(`Welcome, ${data.username}!`);
+        signIn(data);
+        // console.log("Signed in:", data);
+        navigate("/dashboard");
+        // alert(`Welcome, ${data.username}!`);
       } else {
         const errorData = await response.json();
         alert(errorData.message || "Invalid email or password");

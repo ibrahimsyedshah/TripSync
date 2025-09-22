@@ -1,5 +1,8 @@
 import React from "react";
+import { useAuth } from "../AuthContext";
 
 export default function Dashboard() {
-  return <h1>Dashboard Page</h1>;
+  const { user } = useAuth();
+  console.log(user.username)
+  return <h1>Welcome {user?.username}</h1>;
 }
