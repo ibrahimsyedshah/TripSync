@@ -95,3 +95,13 @@ Open two terminals, one for backend and one for frontend
 * Install dependencies (needed for first run and when dependencies change) `npm install`
 * Start development server `npm start`
 * If browser does not automatically open, open browser and go to `http://localhost:3000`
+
+## Querying database
+* Create new pgadmin server. Under 'Connection' tab, add following:
+  * Host: aws-1-ap-southeast-2.pooler.supabase.com
+  * Port: 5432
+  * Maintenance DB: postgres
+  * Username: postgres.zfoolafsgxjsfnabwrwo
+  * Password: elec5619lab3group11
+* Save and connect. Database and tables will be visible under `postgres/schemas/public/tables`
+* E.g. query: `select * from public.users`
