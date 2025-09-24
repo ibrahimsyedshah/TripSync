@@ -10,7 +10,7 @@ import Trip from "./pages/Trip";
 import Calendar from "./pages/Calendar";
 
 import Navbar from "./components/NavBar";
-import Signup from "./pages/signup";
+import Signup from "./pages/Signup";
 
 
 export default function App() {
