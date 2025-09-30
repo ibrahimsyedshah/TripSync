@@ -1,7 +1,18 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../AuthContext";
 
-export default function Navbar({ isAuthenticated, onLogout }) {
+export default function Navbar() {
+
+  const { user, signOut } = useAuth();
+  const isAuthenticated = !!user;
+  const navigate = useNavigate()
+
+  const handleLogout = () => {
+    signOut()
+    navigate("/")
+  }
+
   return (
     <nav className="navbar navbar-expand-lg navbar-light bg-transparent fixed-top">
       <div className="container-fluid">
@@ -20,7 +31,7 @@ export default function Navbar({ isAuthenticated, onLogout }) {
                   <Link className="nav-link" to="/profile">Profile</Link>
                 </li>
                 <li className="nav-item">
-                  <button className="btn btn-outline-light ms-2" onClick={onLogout}>
+                  <button className="btn btn-outline-black ms-2" onClick={handleLogout}>
                     Logout
                   </button>
                 </li>
