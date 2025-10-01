@@ -19,7 +19,7 @@ public class Trip {
     @Column(length = 100)
     private String title; // trip title
 
-    @Column(length = 100)
+    @Column(length = 2048)
     private String imageUrl; // URL or path to trip image
 
     @ManyToOne
