@@ -9,22 +9,28 @@ import org.springframework.stereotype.Service;
 import au.edu.sydney.elec5619.tripsync.DTO.TripDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.TripRequest;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
+import au.edu.sydney.elec5619.tripsync.model.TripMember;
 import au.edu.sydney.elec5619.tripsync.model.User;
+import au.edu.sydney.elec5619.tripsync.repository.TripMemberRepository;
 import au.edu.sydney.elec5619.tripsync.repository.TripRepository;
 import au.edu.sydney.elec5619.tripsync.repository.UserRepository;
+import jakarta.transaction.Transactional;
 
 @Service
 public class TripService {
 
     @Autowired
-    private TripRepository repository;
+    private TripRepository tripRepository;
 
     @Autowired 
     private UserRepository userRepository;
 
+    @Autowired
+    private TripMemberRepository tripMemberRepository;
+
     // Get all saved trips
     public List<TripDTO> getAll() {
-        return repository.findAll()
+        return tripRepository.findAll()
         .stream()
         .map(trip -> new TripDTO(
             trip.getTripId(), 
@@ -35,6 +41,7 @@ public class TripService {
     }
 
     // Create a new trip
+    @Transactional
     public TripDTO create(TripRequest request) {
         User user = userRepository.findById(request.getUserId())
         .orElseThrow(() -> new RuntimeException("User not found"));
@@ -43,8 +50,14 @@ public class TripService {
         trip.setTitle(request.getTitle());
         trip.setImageUrl(request.getImageUrl());
         trip.setUser(user);
+        Trip savedTrip = tripRepository.save(trip);
 
-        Trip savedTrip = repository.save(trip);
+        TripMember member = new TripMember();
+        member.setRole("admin");
+        member.setUser(user);
+        member.setTrip(savedTrip);
+        tripMemberRepository.save(member);
+
         return new TripDTO(
             savedTrip.getTripId(), 
             savedTrip.getTitle(), 
@@ -54,10 +67,10 @@ public class TripService {
 
     // Delete a trip
     public void remove(Long id) {
-        if (!repository.existsById(id)) {
+        if (!tripRepository.existsById(id)) {
             throw new RuntimeException("This trip does not exists.");
         }
-        repository.deleteById(id);
+        tripRepository.deleteById(id);
     }
     
 }
