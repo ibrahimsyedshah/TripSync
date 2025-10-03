@@ -1,41 +1,64 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useAuth } from "../AuthContext";
 import { Modal } from "bootstrap";
 import TripCard from "../components/TripCard";
 import TextInput from "../components/TextInput";
+const BASE_URL = "http://localhost:8081/api/"
 
 export default function Dashboard() {
   const { user } = useAuth();
-
-  const [trips, setTrips] = useState([
-    {
-      id: 1,
-      title: "Thailand",
-      date: "JUNE 2025",
-      imageUrl: "https://images.unsplash.com/photo-1519451241324-20b4ea2c4220?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    },
-    {
-      id: 2,
-      title: "America",
-      date: "DECEMBER 2025",
-      imageUrl: "https://images.unsplash.com/photo-1519451241324-20b4ea2c4220?q=80&w=1740&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-    },
-  ]);
-
+  const [trips, setTrips] = useState([]);
   const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "" });
 
-  const handleAddTrip = (e) => {
+  const fetchTrips = async () => {
+    try {
+      const response = await fetch(BASE_URL + "trip", {
+        method: "GET",
+        headers: { "Content-Type": "application/json" }});
+
+      if (response.ok) {
+        const data = await response.json()
+        console.log(data)
+        setTrips(data);
+      } else {
+        alert("Something went wrong with the request");
+      }
+    }
+    catch (error) {
+      console.log(error)
+      alert("Error connecting to server")
+    }
+  }
+
+  const handleAddTrip = async (e) => {
     e.preventDefault();
 
     const trip = {
-      id: trips.length + 1,
       title: newTrip.title,
-      date: newTrip.date || "TBA",
       imageUrl: newTrip.imageUrl,
+      userId: user.userId
     };
 
-    setTrips([...trips, trip]);
-    setNewTrip({ title: "", imageUrl: "" });
+    try {
+      const response = await fetch(BASE_URL + "trip/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(trip)});
+
+      if (response.ok) {
+        const data = await response.json()
+        console.log(data)
+        trip.tripId = data.tripId
+        setTrips([...trips, trip]);
+        setNewTrip({ title: "", imageUrl: "" });
+      } else {
+        alert("Something went wrong with the request");
+      }
+    }
+    catch (error) {
+      console.log(error)
+      alert("Error connecting to server")
+    }
 
     // close modal
     const el = document.getElementById("addTripModal");
@@ -47,6 +70,10 @@ export default function Dashboard() {
     setNewTrip((prev) => ({ ...prev, [key]: val }));
   };
 
+  useEffect(() => {
+    fetchTrips()
+  }, []);
+
   return (
     <div className="container mt-5 pt-5">
       {/* Welcome Section */}
@@ -57,7 +84,7 @@ export default function Dashboard() {
       {/* Trip Cards */}
       <div className="row">
         {trips.map((trip) => (
-          <TripCard {...trip} />
+          <TripCard key={trip.tripId} {...trip} />
         ))}
       </div>
 

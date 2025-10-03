@@ -12,7 +12,7 @@ export default function TripCard(trip) {
               />
               <div className="card-body">
                 <h5 className="card-title">{trip.title}</h5>
-                <p className="fw-bold">{dateToString(trip.date)}</p>
+                <p className="fw-bold">{dateToString(trip.date) || "TBA"}</p>
                 <p className="text-muted">Itinerary | Expenses | Calendar</p>
               </div>
             </div>
