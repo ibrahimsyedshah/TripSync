@@ -3,6 +3,7 @@ package au.edu.sydney.elec5619.tripsync.controller;
 import java.util.List;
 
 import au.edu.sydney.elec5619.tripsync.model.TripMember;
+import au.edu.sydney.elec5619.tripsync.service.ExpenseService;
 import au.edu.sydney.elec5619.tripsync.service.ItineraryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,8 @@ import au.edu.sydney.elec5619.tripsync.DTO.TripMemberDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.TripRequest;
 import au.edu.sydney.elec5619.tripsync.DTO.ItineraryDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.ItineraryRequest;
+import au.edu.sydney.elec5619.tripsync.DTO.ExpenseDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.ExpenseRequest;
 import au.edu.sydney.elec5619.tripsync.service.TripService;
 import au.edu.sydney.elec5619.tripsync.service.ItineraryService;
 
@@ -33,6 +36,8 @@ public class TripController {
 
     @Autowired
     private ItineraryService itineraryService;
+    @Autowired
+    private ExpenseService expenseService;
 
 //    //Endpoint to get all trips
 //    @GetMapping
@@ -66,19 +71,33 @@ public class TripController {
         return ResponseEntity.ok(members);
     }
 
-    //Endpoint to get all itineraries of a given trip
+    //Endpoint to get all itineraries of a trip
     @GetMapping("/{tripId}/itineraries")
     public ResponseEntity<List<ItineraryDTO>> getItineraries(@PathVariable Long tripId) {
         List<ItineraryDTO> activities = itineraryService.getItineraries(tripId);
         return ResponseEntity.ok(activities);
     }
 
-    //Endpoint to add a new itinerary to a trip
+    //Endpoint to add a new itinerary
     @PostMapping("/{tripId}/itineraries")
     public ResponseEntity<ItineraryDTO> addItinerary(
             @PathVariable Long tripId,
             @RequestBody ItineraryRequest request) {
         ItineraryDTO saved = itineraryService.addItinerary(tripId, request);
+        return ResponseEntity.ok(saved);
+    }
+
+    //Endpoint to get all expenses for a trip
+    @GetMapping("/{tripId}/expenses")
+    public ResponseEntity<List<ExpenseDTO>> getExpenses(@PathVariable Long tripId) {
+        List<ExpenseDTO> expenses = expenseService.getExpenses(tripId);
+        return ResponseEntity.ok(expenses);
+    }
+
+    //Endpoint to add a new expense
+    @PostMapping("/{tripId}/expenses")
+    public ResponseEntity<ExpenseDTO> addExpense(@PathVariable Long tripId, @RequestBody ExpenseRequest request) {
+        ExpenseDTO saved = expenseService.addExpense(tripId, request);
         return ResponseEntity.ok(saved);
     }
 }

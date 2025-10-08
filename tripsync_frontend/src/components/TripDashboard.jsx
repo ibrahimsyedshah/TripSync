@@ -20,7 +20,7 @@ export default function TripDashboard({ trip, tripMembers, activities, totalExpe
                     ))}
                 </ul>
                 <p><strong>Total Activities:</strong> {activities.length}</p>
-                <p><strong>Total Expenses:</strong> {totalExpenses || 0}</p>
+                <p><strong>Total Expenses:</strong> ${totalExpenses || 0}</p>
             </div>
         </div>
     );

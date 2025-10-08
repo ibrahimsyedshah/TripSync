@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { Modal } from "bootstrap";
 import TripDashboard from "../components/TripDashboard";
 import Itineraries from "../components/Itineraries";
+import Expenses from "../components/Expenses";
 import TextInput from "../components/TextInput";
 const BASE_URL = "http://localhost:8081/api/";
 
@@ -12,6 +13,9 @@ export default function Trip() {
   const [tripMembers, setTripMembers] = useState([]);
   const [activities, setActivities] = useState([]);
   const [newActivity, setNewActivity] = useState({ name: "", date: "" });
+
+  const [expenses, setExpenses] = useState([]);
+  const [newExpense, setNewExpense] = useState({name: "", amount: "", isPaid: false});
 
   // Fetch trip members and activities for current trip
   useEffect(() => {
@@ -31,6 +35,13 @@ export default function Trip() {
         if (activitiesResponse.ok) {
           const activitiesData = await activitiesResponse.json();
           setActivities(activitiesData);
+        }
+
+        // Fetch expenses
+        const expensesResponse = await fetch(`${BASE_URL}trip/${trip.tripId}/expenses`);
+        if (expensesResponse.ok) {
+          const expensesData = await expensesResponse.json();
+          setExpenses(expensesData);
         }
       } catch (err) {
         console.error(err);
@@ -74,8 +85,42 @@ export default function Trip() {
     }
   };
 
-  const setField = (key) => (val) => {
-    setNewActivity((prev) => ({ ...prev, [key]: val }));
+  const handleAddExpense = async (e) => {
+    e.preventDefault();
+    if (!trip) return;
+
+    const expense = {
+      name: newExpense.name,
+      amount: parseFloat(newExpense.amount),
+      isPaid: newExpense.isPaid
+    };
+
+    try {
+      const res = await fetch(`${BASE_URL}trip/${trip.tripId}/expenses`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(expense),
+      });
+
+      if (res.ok) {
+        const savedExpense = await res.json();
+        setExpenses([...expenses, savedExpense]);
+        setNewExpense({ name: "", amount: "", isPaid: false });
+
+        const el = document.getElementById("addExpenseModal");
+        const bsModal = Modal.getInstance(el) || new Modal(el);
+        bsModal.hide();
+      } else {
+        alert("Failed to save expense");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error connecting to server");
+    }
+  };
+
+  const setField = (stateSetter) => (key) => (val) => {
+    stateSetter((prev) => ({ ...prev, [key]: val }));
   };
 
   return (
@@ -179,7 +224,7 @@ export default function Trip() {
                       trip={trip}
                       tripMembers={tripMembers}
                       activities={activities}
-                      totalExpenses={"TBD"}
+                      totalExpenses={expenses ? expenses.reduce((sum, e) => sum + Number(e.amount), 0) : 0}
                     />
                   </div>
                   <div
@@ -198,6 +243,7 @@ export default function Trip() {
                     aria-labelledby="expenses-tab"
                   >
                     <h1>Expenses</h1>
+                    <Expenses expenses={expenses} />
                   </div>
                   <div
                     className="tab-pane fade"
@@ -248,7 +294,7 @@ export default function Trip() {
                       label="Trip activity"
                       value={newActivity.name ?? ""}
                       placeholder="Enter activity"
-                      onChange={setField("name")} />
+                      onChange={setField(setNewActivity)("name")} />
                   </div>
 
                   <div className="mb-3">
@@ -256,7 +302,7 @@ export default function Trip() {
                       type="datetime-local"
                       label="Activity Date & Time"
                       value={newActivity.date ?? ""}
-                      onChange={setField("date")} />
+                      onChange={setField(setNewActivity)("date")} />
                   </div>
 
                 </div>
@@ -268,6 +314,70 @@ export default function Trip() {
             </div>
           </div>
         </div>
+
+        {/* Add Expense Modal */}
+        <div
+            className="modal fade"
+            id="addExpenseModal"
+            tabIndex="-1"
+            aria-hidden="true"
+        >
+          <div className="modal-dialog">
+            <div className="modal-content">
+              <form onSubmit={handleAddExpense}>
+                <div className="modal-header">
+                  <h5 className="modal-title">Add New Expense</h5>
+                  <button
+                      type="button"
+                      className="btn-close"
+                      data-bs-dismiss="modal"
+                      aria-label="Close"
+                  ></button>
+                </div>
+
+                <div className="modal-body">
+                  <div className="mb-3">
+                    <TextInput
+                        type="text"
+                        label="Expense Name"
+                        value={newExpense.name ?? ""}
+                        placeholder="Enter name"
+                        onChange={setField(setNewExpense)("name")} />
+                  </div>
+
+                  <div className="mb-3">
+                    <TextInput
+                        type="number"
+                        label="Expense Amount"
+                        value={newExpense.amount ?? ""}
+                        placeholder="Enter amount"
+                        onChange={setField(setNewExpense)("amount")}
+                    />
+                  </div>
+
+                  <div className="form-check mb-3">
+                    <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="paidCheckbox"
+                        checked={newExpense.isPaid}
+                        onChange={(e) => setField(setNewExpense)("isPaid")(e.target.checked)}
+                    />
+                    <label className="form-check-label" htmlFor="paidCheckbox">
+                      Paid
+                    </label>
+                  </div>
+
+                </div>
+                <div className="modal-footer">
+                  <button type="submit" className="btn btn-primary" data-bs-dismiss="modal">Add Expense</button>
+                  <button type="button" className="btn btn-secondary" data-bs-dismiss="modal"> Cancel</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
       </div>
     </>
   )
