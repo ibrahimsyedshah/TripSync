@@ -16,10 +16,13 @@ public class Expense {
     private Long expenseId; // primary key
 
     @Column
+    private String name; // name of expense
+
+    @Column
     private Double amount; // expense amount
 
-    @Column(length = 20)
-    private String paidStatus; // paid status (e.g., "paid", "unpaid")
+    @Column
+    private Boolean isPaid; // paid status (e.g., true = "paid", false = "unpaid")
 
     @ManyToOne
     @JoinColumn(name = "trip_id")

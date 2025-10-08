@@ -1,16 +1,22 @@
 package au.edu.sydney.elec5619.tripsync.DTO;
 
+import java.time.LocalDate;
+
 public class TripDTO {
     private Long tripId;
     private String title;
     private String imageUrl;
     private Long userId;
+    private LocalDate date;
+    private String role;
 
-    public TripDTO(Long tripId, String title, String imageUrl, Long userId) {
+    public TripDTO(Long tripId, String title, String imageUrl, Long userId, LocalDate date, String role) {
         this.tripId = tripId;
         this.title = title;
         this.imageUrl = imageUrl;
         this.userId = userId;
+        this.date = date;
+        this.role = role;
     }
 
     public Long getTripId() {
@@ -44,4 +50,12 @@ public class TripDTO {
     public void setUserId(Long userId) {
         this.userId = userId;
     }
+
+    public LocalDate getDate() { return date; }
+
+    public void setDate(LocalDate date) { this.date = date; }
+
+    public String getRole() { return role; }
+
+    public void setRole(String role) { this.role = role; }
 }
