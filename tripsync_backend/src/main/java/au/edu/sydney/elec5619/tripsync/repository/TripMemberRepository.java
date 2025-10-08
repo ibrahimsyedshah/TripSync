@@ -5,5 +5,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface TripMemberRepository extends JpaRepository<TripMember, Long> {
+    // Find all trips a certain user is a member of
     List<TripMember> findByUserUserId(Long userId);
+
+    // Find all members of a certain trip
+    List<TripMember> findByTripTripId(Long tripId);
 }

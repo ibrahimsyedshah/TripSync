@@ -1,30 +1,77 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Modal } from "bootstrap";
+import TripDashboard from "../components/TripDashboard";
 import Itineraries from "../components/Itineraries";
 import TextInput from "../components/TextInput";
+const BASE_URL = "http://localhost:8081/api/";
 
 export default function Trip() {
   const location = useLocation();
   const trip = location.state?.trip;
+  const [tripMembers, setTripMembers] = useState([]);
   const [activities, setActivities] = useState([]);
-  const [newActivity, setNewActivity] = useState({ activity: "", date: "" });
+  const [newActivity, setNewActivity] = useState({ name: "", date: "" });
+
+  // Fetch trip members and activities for current trip
+  useEffect(() => {
+    if (!trip) return;
+
+    const fetchTripData = async () => {
+      try {
+        // Fetch members
+        const membersResponse = await fetch(`${BASE_URL}trip/${trip.tripId}/members`);
+        if (membersResponse.ok) {
+          const membersData = await membersResponse.json();
+          setTripMembers(membersData);
+        }
+
+        // Fetch activities
+        const activitiesResponse = await fetch(`${BASE_URL}trip/${trip.tripId}/itineraries`);
+        if (activitiesResponse.ok) {
+          const activitiesData = await activitiesResponse.json();
+          setActivities(activitiesData);
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    fetchTripData();
+  }, [trip]);
+
 
   const handleAddActivities = async (e) => {
     e.preventDefault();
+    if (!trip) return;
 
     const itinerary = {
-      activity: newActivity.activity,
+      name: newActivity.name,
       date: newActivity.date
     };
 
-    setActivities([...activities, itinerary]);
-    setNewActivity({ activity: "", date: "" });
+    try {
+      const res = await fetch(`${BASE_URL}trip/${trip.tripId}/itineraries`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(itinerary),
+      });
 
-    // close modal
-    const el = document.getElementById("addActivityModal");
-    const bsModal = Modal.getInstance(el) || new Modal(el);
-    bsModal.hide();
+      if (res.ok) {
+        const savedActivity = await res.json();
+        setActivities([...activities, savedActivity]);
+        setNewActivity({ name: "", date: "" });
+
+        const el = document.getElementById("addActivityModal");
+        const bsModal = Modal.getInstance(el) || new Modal(el);
+        bsModal.hide();
+      } else {
+        alert("Failed to save activity");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error connecting to server");
+    }
   };
 
   const setField = (key) => (val) => {
@@ -58,6 +105,18 @@ export default function Trip() {
                   <li className="nav-item" role="presentation">
                     <button
                       className="nav-link w-100 active text-dark rounded-0"
+                      id="dashboard-tab"
+                      data-bs-toggle="pill"
+                      data-bs-target="#dashboard"
+                      type="button"
+                      role="tab"
+                    >
+                      Dashboard
+                    </button>
+                  </li>
+                  <li className="nav-item" role="presentation">
+                    <button
+                      className="nav-link w-100 text-dark rounded-0"
                       id="itinerary-tab"
                       data-bs-toggle="pill"
                       data-bs-target="#itinerary"
@@ -110,7 +169,21 @@ export default function Trip() {
               <div className="col-12 col-md-8">
                 <div className="tab-content" id="tripTabsContent">
                   <div
-                    className="tab-pane fade show active"
+                      className="tab-pane fade show active"
+                      id="dashboard"
+                      role="tabpanel"
+                      aria-labelledby="dashboard-tab"
+                  >
+                    <h1>Trip Overview</h1>
+                    <TripDashboard
+                      trip={trip}
+                      tripMembers={tripMembers}
+                      activities={activities}
+                      totalExpenses={"TBD"}
+                    />
+                  </div>
+                  <div
+                    className="tab-pane fade"
                     id="itinerary"
                     role="tabpanel"
                     aria-labelledby="itinerary-tab"
@@ -173,15 +246,15 @@ export default function Trip() {
                     <TextInput
                       type="text"
                       label="Trip activity"
-                      value={newActivity.activity ?? ""}
+                      value={newActivity.name ?? ""}
                       placeholder="Enter activity"
-                      onChange={setField("activity")} />
+                      onChange={setField("name")} />
                   </div>
 
                   <div className="mb-3">
                     <TextInput
-                      type="date"
-                      label="Activity Date"
+                      type="datetime-local"
+                      label="Activity Date & Time"
                       value={newActivity.date ?? ""}
                       onChange={setField("date")} />
                   </div>

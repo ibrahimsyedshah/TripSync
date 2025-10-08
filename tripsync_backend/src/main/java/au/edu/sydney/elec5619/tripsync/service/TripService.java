@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import au.edu.sydney.elec5619.tripsync.DTO.TripDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.TripRequest;
+import au.edu.sydney.elec5619.tripsync.DTO.TripMemberDTO;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
 import au.edu.sydney.elec5619.tripsync.model.TripMember;
 import au.edu.sydney.elec5619.tripsync.model.User;
@@ -64,7 +65,7 @@ public class TripService {
                         trip.getImageUrl(),
                         trip.getUser().getUserId(),
                         trip.getDate(),
-                        "member")) // mark as member
+                        "editor")) // mark as editor
                 .collect(Collectors.toList());
 
         associatedTrips.addAll(memberTrips);
@@ -105,6 +106,19 @@ public class TripService {
             throw new RuntimeException("This trip does not exists.");
         }
         tripRepository.deleteById(id);
+    }
+
+    // Get all members from a trip
+    public List<TripMemberDTO> getTripMembers(Long tripId) {
+        return tripMemberRepository.findByTripTripId(tripId)
+                .stream()
+                .map(member -> new TripMemberDTO(
+                        member.getRoleId(),
+                        member.getRole(),
+                        member.getUser().getUserId(),
+                        member.getUser().getUsername()
+                ))
+                .collect(Collectors.toList());
     }
     
 }
