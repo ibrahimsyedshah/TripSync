@@ -8,13 +8,15 @@ public class TripDTO {
     private String imageUrl;
     private Long userId;
     private LocalDate date;
+    private String role;
 
-    public TripDTO(Long tripId, String title, String imageUrl, Long userId, LocalDate date) {
+    public TripDTO(Long tripId, String title, String imageUrl, Long userId, LocalDate date, String role) {
         this.tripId = tripId;
         this.title = title;
         this.imageUrl = imageUrl;
         this.userId = userId;
         this.date = date;
+        this.role = role;
     }
 
     public Long getTripId() {
@@ -52,4 +54,8 @@ public class TripDTO {
     public LocalDate getDate() { return date; }
 
     public void setDate(LocalDate date) { this.date = date; }
+
+    public String getRole() { return role; }
+
+    public void setRole(String role) { this.role = role; }
 }

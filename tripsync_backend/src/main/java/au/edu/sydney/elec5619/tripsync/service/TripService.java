@@ -28,30 +28,47 @@ public class TripService {
     @Autowired
     private TripMemberRepository tripMemberRepository;
 
-    // Get all saved trips
-    public List<TripDTO> getAll() {
-        return tripRepository.findAll()
-        .stream()
-        .map(trip -> new TripDTO(
-            trip.getTripId(), 
-            trip.getTitle(), 
-            trip.getImageUrl(),
-            trip.getUser().getUserId(),
-            trip.getDate()))
-        .collect(Collectors.toList());
-    }
+//    // Get all saved trips
+//    public List<TripDTO> getAll() {
+//        return tripRepository.findAll()
+//        .stream()
+//        .map(trip -> new TripDTO(
+//            trip.getTripId(),
+//            trip.getTitle(),
+//            trip.getImageUrl(),
+//            trip.getUser().getUserId(),
+//            trip.getDate()))
+//        .collect(Collectors.toList());
+//    }
 
     // Get trips asscociated with user
     public List<TripDTO> getTripsByUserId(Long userId) {
-        return tripRepository.findByUserUserId(userId)
+        List<TripDTO> associatedTrips = tripRepository.findByUserUserId(userId)
                 .stream()
                 .map(trip -> new TripDTO(
                         trip.getTripId(),
                         trip.getTitle(),
                         trip.getImageUrl(),
                         trip.getUser().getUserId(),
-                        trip.getDate()))
+                        trip.getDate(),
+                        "admin"))
                 .collect(Collectors.toList());
+
+        List<TripDTO> memberTrips = tripMemberRepository.findByUserUserId(userId)
+                .stream()
+                .map(TripMember::getTrip)
+                .filter(trip -> !trip.getUser().getUserId().equals(userId))
+                .map(trip -> new TripDTO(
+                        trip.getTripId(),
+                        trip.getTitle(),
+                        trip.getImageUrl(),
+                        trip.getUser().getUserId(),
+                        trip.getDate(),
+                        "member")) // mark as member
+                .collect(Collectors.toList());
+
+        associatedTrips.addAll(memberTrips);
+        return associatedTrips;
     }
 
     // Create a new trip
@@ -59,6 +76,7 @@ public class TripService {
     public TripDTO create(TripRequest request) {
         User user = userRepository.findById(request.getUserId())
         .orElseThrow(() -> new RuntimeException("User not found"));
+        String role = "admin";
 
         Trip trip = new Trip();
         trip.setTitle(request.getTitle());
@@ -68,7 +86,7 @@ public class TripService {
         Trip savedTrip = tripRepository.save(trip);
 
         TripMember member = new TripMember();
-        member.setRole("admin");
+        member.setRole(role);
         member.setUser(user);
         member.setTrip(savedTrip);
         tripMemberRepository.save(member);
@@ -78,7 +96,7 @@ public class TripService {
             savedTrip.getTitle(), 
             savedTrip.getImageUrl(),
             savedTrip.getUser().getUserId(),
-            savedTrip.getDate());
+            savedTrip.getDate(), role);
     }
 
     // Delete a trip

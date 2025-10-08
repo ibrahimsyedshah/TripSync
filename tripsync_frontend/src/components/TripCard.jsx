@@ -13,6 +13,11 @@ export default function TripCard(trip) {
             <h5 className="card-title">{trip.title}</h5>
             <p className="fw-bold">{dateToString(trip.date) || "TBA"}</p>
             <p className="text-muted">Itinerary | Expenses | Calendar</p>
+            <span
+                className={`badge ${trip.role === "admin" ? "bg-primary" : "bg-secondary"}`}
+            >
+                {trip.role === "admin" ? "Admin" : "Member"}
+            </span>
           </div>
         </div>
     )

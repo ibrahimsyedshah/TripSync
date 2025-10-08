@@ -25,11 +25,11 @@ public class TripController {
     @Autowired
     private TripService service;
 
-    //Endpoint to get all trips
-    @GetMapping
-    public List<TripDTO> getAll() {
-        return service.getAll();
-    }
+//    //Endpoint to get all trips
+//    @GetMapping
+//    public List<TripDTO> getAll() {
+//        return service.getAll();
+//    }
 
     //Endpoint to get all trips associated with logged in user
     @GetMapping("/user/{userId}")
