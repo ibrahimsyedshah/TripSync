@@ -1,14 +1,19 @@
 package au.edu.sydney.elec5619.tripsync.DTO;
 
+import java.time.LocalDate;
+
 public class TripRequest {
     private String title;
     private String imageUrl;
     private Long userId;
 
-    public TripRequest(String title, String imageUrl, Long userId) {
+    private LocalDate date;
+
+    public TripRequest(String title, String imageUrl, Long userId, LocalDate date) {
         this.title = title;
         this.imageUrl = imageUrl;
         this.userId = userId;
+        this.date = date;
     }
 
     // Getters and setters
@@ -36,4 +41,8 @@ public class TripRequest {
     public void setUserId(Long id) {
         this.userId = id;
     }
+
+    public LocalDate getDate() { return date; }
+
+    public void setDate() { this.date = date; }
 }

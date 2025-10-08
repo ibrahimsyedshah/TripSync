@@ -36,7 +36,8 @@ public class TripService {
             trip.getTripId(), 
             trip.getTitle(), 
             trip.getImageUrl(),
-            trip.getUser().getUserId()))
+            trip.getUser().getUserId(),
+            trip.getDate()))
         .collect(Collectors.toList());
     }
 
@@ -50,6 +51,7 @@ public class TripService {
         trip.setTitle(request.getTitle());
         trip.setImageUrl(request.getImageUrl());
         trip.setUser(user);
+        trip.setDate(request.getDate());
         Trip savedTrip = tripRepository.save(trip);
 
         TripMember member = new TripMember();
@@ -62,7 +64,8 @@ public class TripService {
             savedTrip.getTripId(), 
             savedTrip.getTitle(), 
             savedTrip.getImageUrl(),
-            savedTrip.getUser().getUserId());
+            savedTrip.getUser().getUserId(),
+            savedTrip.getDate());
     }
 
     // Delete a trip
