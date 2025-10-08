@@ -31,6 +31,12 @@ public class TripController {
         return service.getAll();
     }
 
+    //Endpoint to get all trips associated with logged in user
+    @GetMapping("/user/{userId}")
+    public List<TripDTO> getTripsByUserId(@PathVariable Long userId) {
+        return service.getTripsByUserId(userId);
+    }
+
     //Endpoint to create a new trip
     @PostMapping("/create")
     public TripDTO create(@RequestBody TripRequest request) {

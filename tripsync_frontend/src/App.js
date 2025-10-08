@@ -24,7 +24,7 @@ export default function App() {
           <Route path="/signup" element={<Signup />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/trip" element={<Trip />} />
+          <Route path="/trip/:tripId" element={<Trip />} />
           <Route path="/calendar" element={<Calendar />} />
           {/* <Route path="/" element={<Test />} /> */}
         </Routes>

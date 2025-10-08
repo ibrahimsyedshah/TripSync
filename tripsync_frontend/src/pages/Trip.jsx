@@ -1,10 +1,12 @@
 import React, { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Modal } from "bootstrap";
 import Itineraries from "../components/Itineraries";
 import TextInput from "../components/TextInput";
 
 export default function Trip() {
-
+  const location = useLocation();
+  const trip = location.state?.trip;
   const [activities, setActivities] = useState([]);
   const [newActivity, setNewActivity] = useState({ activity: "", date: "" });
 
@@ -40,7 +42,7 @@ export default function Trip() {
       </style>
 
       <div className="container" style={{ marginTop: "130px" }}>
-        <h1 className="text-center">🛳️ Organise trip</h1>
+        <h1 className="text-center">🛳️ Organise {trip.title} trip</h1>
         <div className="row justify-content-center mt-5">
           {/* Responsive max width wrapper */}
           <div className="col-12 col-md-10 col-lg-9 col-xl-8">

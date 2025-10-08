@@ -41,6 +41,19 @@ public class TripService {
         .collect(Collectors.toList());
     }
 
+    // Get trips asscociated with user
+    public List<TripDTO> getTripsByUserId(Long userId) {
+        return tripRepository.findByUserUserId(userId)
+                .stream()
+                .map(trip -> new TripDTO(
+                        trip.getTripId(),
+                        trip.getTitle(),
+                        trip.getImageUrl(),
+                        trip.getUser().getUserId(),
+                        trip.getDate()))
+                .collect(Collectors.toList());
+    }
+
     // Create a new trip
     @Transactional
     public TripDTO create(TripRequest request) {
