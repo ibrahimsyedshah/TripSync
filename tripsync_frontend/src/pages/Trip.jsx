@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Modal } from "bootstrap";
 import TripDashboard from "../components/TripDashboard";
 import Itineraries from "../components/Itineraries";
 import Expenses from "../components/Expenses";
 import TextInput from "../components/TextInput";
+import "../styles/Trip.css";
+import "../styles/buttonStyles.css";
 const BASE_URL = "http://localhost:8081/api/";
 
 export default function Trip() {
   const location = useLocation();
   const trip = location.state?.trip;
+  const navigate = useNavigate();
   const [tripMembers, setTripMembers] = useState([]);
   const [activities, setActivities] = useState([]);
   const [newActivity, setNewActivity] = useState({ name: "", date: "" });
@@ -50,6 +53,29 @@ export default function Trip() {
 
     fetchTripData();
   }, [trip]);
+
+  const deleteTrip = async () => {
+    if (!trip) return;
+    const confirmed = window.confirm("Are you sure you want to delete this trip? This action cannot be undone.");
+    if (!confirmed) return;
+
+    try {
+      const res = await fetch(`${BASE_URL}trip/${trip.tripId}`, {
+        method: "DELETE",
+      });
+
+      if (res.ok) {
+        // navigate back to dashboard after deletion
+        navigate("/dashboard");
+      } else {
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || "Failed to delete trip");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error connecting to server");
+    }
+  };
 
 
   const handleAddActivities = async (e) => {
@@ -126,146 +152,139 @@ export default function Trip() {
   return (
     <>
 
-      <style>{
-        `.nav-pills .nav-link.active {
-            background-color: #e0e0e0 !important;
-            color: black !important;
-          }`}
-      </style>
+  <div className="trip-page page-surface">
+        <aside className="left-sidebar" aria-label="Trip navigation">
+          <div className="sidebar-header">
+            <div className="brand">🌏</div>
+            <div className="trip-name">{trip?.title}</div>
+          </div>
 
-      <div className="container" style={{ marginTop: "130px" }}>
-        <h1 className="text-center">🛳️ Organise {trip.title} trip</h1>
-        <div className="row justify-content-center mt-5">
-          {/* Responsive max width wrapper */}
-          <div className="col-12 col-md-10 col-lg-9 col-xl-8">
-            <div className="row g-4" style={{ height: "430px" }}>
-              {/* Sidebar (full width on mobile, column on md+) */}
-              <div className="col-12 col-md-2 p-0" style={{ backgroundColor: "#f5f5f5" }}>
-                <h5 className="mb-3 pt-3 ps-2">Trip Planner</h5>
-                <ul
-                  className="nav nav-pills flex-md-column gap-2"
-                  id="tripTabs"
-                  role="tablist"
-                >
-                  <li className="nav-item" role="presentation">
-                    <button
-                      className="nav-link w-100 active text-dark rounded-0"
-                      id="dashboard-tab"
-                      data-bs-toggle="pill"
-                      data-bs-target="#dashboard"
-                      type="button"
-                      role="tab"
-                    >
-                      Dashboard
-                    </button>
-                  </li>
-                  <li className="nav-item" role="presentation">
-                    <button
-                      className="nav-link w-100 text-dark rounded-0"
-                      id="itinerary-tab"
-                      data-bs-toggle="pill"
-                      data-bs-target="#itinerary"
-                      type="button"
-                      role="tab"
-                    >
-                      Itinerary
-                    </button>
-                  </li>
-                  <li className="nav-item" role="presentation">
-                    <button
-                      className="nav-link w-100 text-dark rounded-0"
-                      id="expenses-tab"
-                      data-bs-toggle="pill"
-                      data-bs-target="#expenses"
-                      type="button"
-                      role="tab"
-                    >
-                      Expenses
-                    </button>
-                  </li>
-                  <li className="nav-item" role="presentation">
-                    <button
-                      className="nav-link w-100 text-dark rounded-0"
-                      id="expenses-tab"
-                      data-bs-toggle="pill"
-                      data-bs-target="#calendar"
-                      type="button"
-                      role="tab"
-                    >
-                      Calendar
-                    </button>
-                  </li>
-                  <li className="nav-item" role="presentation">
-                    <button
-                      className="nav-link w-100 text-dark rounded-0"
-                      id="expenses-tab"
-                      data-bs-toggle="pill"
-                      data-bs-target="#comments"
-                      type="button"
-                      role="tab"
-                    >
-                      Comment
-                    </button>
-                  </li>
-                </ul>
-              </div>
+          <ul className="nav flex-column nav-pills sidebar-nav" id="tripTabs" role="tablist">
+            <li className="nav-item" role="presentation">
+              <button
+                className="nav-link active"
+                id="dashboard-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#dashboard"
+                type="button"
+                role="tab"
+              >
+                🗺️ Overview
+              </button>
+            </li>
+            <li className="nav-item" role="presentation">
+              <button
+                className="nav-link"
+                id="itinerary-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#itinerary"
+                type="button"
+                role="tab"
+              >
+                📅 Itinerary
+              </button>
+            </li>
+            <li className="nav-item" role="presentation">
+              <button
+                className="nav-link"
+                id="expenses-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#expenses"
+                type="button"
+                role="tab"
+              >
+                💸 Expenses
+              </button>
+            </li>
+            <li className="nav-item" role="presentation">
+              <button
+                className="nav-link"
+                id="calendar-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#calendar"
+                type="button"
+                role="tab"
+              >
+                📆 Calendar
+              </button>
+            </li>
+            <li className="nav-item mt-auto" role="presentation">
+              <button
+                className="nav-link"
+                id="comments-tab"
+                data-bs-toggle="pill"
+                data-bs-target="#comments"
+                type="button"
+                role="tab"
+              >
+                💬 Comments
+              </button>
+            </li>
+          </ul>
+        </aside>
 
-              {/* Tab content (full width on mobile, right pane on md+) */}
-              <div className="col-12 col-md-8">
-                <div className="tab-content" id="tripTabsContent">
-                  <div
-                      className="tab-pane fade show active"
-                      id="dashboard"
-                      role="tabpanel"
-                      aria-labelledby="dashboard-tab"
-                  >
-                    <h1>Trip Overview</h1>
-                    <TripDashboard
-                      trip={trip}
-                      tripMembers={tripMembers}
-                      activities={activities}
-                      totalExpenses={expenses ? expenses.reduce((sum, e) => sum + Number(e.amount), 0) : 0}
-                    />
-                  </div>
-                  <div
-                    className="tab-pane fade"
-                    id="itinerary"
-                    role="tabpanel"
-                    aria-labelledby="itinerary-tab"
-                  >
-                    <h1>Itinerary</h1>
-                    <Itineraries activities={activities} />
-                  </div>
-                  <div
-                    className="tab-pane fade"
-                    id="expenses"
-                    role="tabpanel"
-                    aria-labelledby="expenses-tab"
-                  >
-                    <h1>Expenses</h1>
-                    <Expenses expenses={expenses} />
-                  </div>
-                  <div
-                    className="tab-pane fade"
-                    id="calendar"
-                    role="tabpanel"
-                    aria-labelledby="calendar-tab"
-                  >
-                    <h1>Calendar</h1>
-                  </div>
-                  <div
-                    className="tab-pane fade"
-                    id="comments"
-                    role="tabpanel"
-                    aria-labelledby="comments-tab"
-                  >
-                    <h1>Comments</h1>
+        <main className="trip-content">
+          <header className="trip-header">
+            <h1>🛳️ Organise {trip?.title || "your"} trip</h1>
+          </header>
+
+          <section className="tab-panel-wrapper">
+            <div className="tab-content" id="tripTabsContent">
+              <div
+                className="tab-pane fade show active"
+                id="dashboard"
+                role="tabpanel"
+                aria-labelledby="dashboard-tab"
+              >
+                <div style={{ position: 'relative', paddingBottom: 28 }}>
+                  <TripDashboard
+                    trip={trip}
+                    tripMembers={tripMembers}
+                    activities={activities}
+                    totalExpenses={expenses ? expenses.reduce((sum, e) => sum + Number(e.amount), 0) : 0}
+                  />
+
+                  <div style={{ position: 'absolute', right: 0, bottom: 0 }}>
+                    <button className="btn btn-danger" onClick={deleteTrip}>Delete</button>
                   </div>
                 </div>
               </div>
+              <div
+                className="tab-pane fade"
+                id="itinerary"
+                role="tabpanel"
+                aria-labelledby="itinerary-tab"
+              >
+                <Itineraries activities={activities} />
+              </div>
+              <div
+                className="tab-pane fade"
+                id="expenses"
+                role="tabpanel"
+                aria-labelledby="expenses-tab"
+              >
+                <Expenses expenses={expenses} />
+              </div>
+              <div
+                className="tab-pane fade"
+                id="calendar"
+                role="tabpanel"
+                aria-labelledby="calendar-tab"
+              >
+                <h2>Calendar</h2>
+              </div>
+              <div
+                className="tab-pane fade"
+                id="comments"
+                role="tabpanel"
+                aria-labelledby="comments-tab"
+              >
+                <h2>Comments</h2>
+              </div>
             </div>
-          </div>
-        </div>
+          </section>
+        </main>
+      </div>
 
         {/* Add Itinerary Modal */}
         <div
@@ -307,8 +326,8 @@ export default function Trip() {
 
                 </div>
                 <div className="modal-footer">
-                  <button type="submit" className="btn btn-primary" data-bs-dismiss="modal">Add Itinerary</button>
-                  <button type="button" className="btn btn-secondary" data-bs-dismiss="modal"> Cancel</button>
+                  <button type="submit" className="btn-primary" data-bs-dismiss="modal">Add Itinerary</button>
+                  <button type="button" className="btn-secondary" data-bs-dismiss="modal"> Cancel</button>
                 </div>
               </form>
             </div>
@@ -370,15 +389,14 @@ export default function Trip() {
 
                 </div>
                 <div className="modal-footer">
-                  <button type="submit" className="btn btn-primary" data-bs-dismiss="modal">Add Expense</button>
-                  <button type="button" className="btn btn-secondary" data-bs-dismiss="modal"> Cancel</button>
+                  <button type="submit" className="btn-primary" data-bs-dismiss="modal">Add Expense</button>
+                  <button type="button" className="btn-secondary" data-bs-dismiss="modal"> Cancel</button>
                 </div>
               </form>
             </div>
           </div>
         </div>
 
-      </div>
     </>
   )
 }

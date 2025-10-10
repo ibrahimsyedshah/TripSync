@@ -1,13 +1,14 @@
 import React from "react";
+import "../styles/elevations.css";
 
 export default function TripDashboard({ trip, tripMembers, activities, totalExpenses }) {
     return (
-        <div className="card mb-4 shadow-sm position-relative">
+        <div className="card mb-4 elev-1 position-relative">
             <button
                 className="btn btn-primary position-absolute"
                 style={{ top: "10px", right: "10px" }}
                 onClick={() => alert("To be implemented")}
-            >
+                >
                 Share
             </button>
             <div className="card-body">
