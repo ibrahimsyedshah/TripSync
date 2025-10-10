@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -21,6 +22,9 @@ public class Trip {
 
     @Column(length = 2048)
     private String imageUrl; // URL or path to trip image
+
+    @Column
+    private LocalDate date; // date of the trip
 
     @ManyToOne
     @JoinColumn(name = "user_id", nullable = false)

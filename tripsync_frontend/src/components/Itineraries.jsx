@@ -17,7 +17,7 @@ export default function Itineraries({activities}) {
                     key={index}
                     className="list-group-item py-2 px-3"
                 >
-                    {activity.activity} - {activity.date}
+                    {activity.name} - {activity.date}
                 </div>
                 ))}
             </div>

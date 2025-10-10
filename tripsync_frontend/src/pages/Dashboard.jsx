@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { Modal } from "bootstrap";
 import TripCard from "../components/TripCard";
@@ -9,10 +10,11 @@ export default function Dashboard() {
   const { user } = useAuth();
   const [trips, setTrips] = useState([]);
   const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "" });
+  const navigate = useNavigate();
 
   const fetchTrips = async () => {
     try {
-      const response = await fetch(BASE_URL + "trip", {
+      const response = await fetch(BASE_URL + `trip/user/${user.userId}`, {
         method: "GET",
         headers: { "Content-Type": "application/json" }});
 
@@ -71,8 +73,12 @@ export default function Dashboard() {
   };
 
   useEffect(() => {
-    fetchTrips()
-  }, []);
+    console.log("Current user:", user);
+    if (user?.userId) {
+      fetchTrips();
+    }
+
+  }, [user]);
 
   return (
     <div className="container mt-5 pt-5">
@@ -84,7 +90,14 @@ export default function Dashboard() {
       {/* Trip Cards */}
       <div className="row">
         {trips.map((trip) => (
-          <TripCard key={trip.tripId} {...trip} />
+            <div
+              key={trip.tripId}
+              className="col-md-4 col-sm-6 mb-4"
+              onClick={() => navigate(`/trip/${trip.tripId}`, {state: {trip}})}
+              style={{cursor: "pointer"}}
+            >
+              <TripCard  {...trip} />
+            </div>
         ))}
       </div>
 
