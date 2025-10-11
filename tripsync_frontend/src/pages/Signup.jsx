@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import "../signup.css";
+import "../styles/signup.css";
 import { Link } from "react-router-dom";
 
 export default function Signup() {

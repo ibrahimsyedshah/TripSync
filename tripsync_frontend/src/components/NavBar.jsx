@@ -1,12 +1,15 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import "../styles/NavBar.css";
 
 export default function Navbar() {
 
   const { user, signOut } = useAuth();
   const isAuthenticated = !!user;
   const navigate = useNavigate()
+  const location = useLocation();
+  const isHome = location.pathname === "/";
 
   const handleLogout = () => {
     signOut()
@@ -14,9 +17,9 @@ export default function Navbar() {
   }
 
   return (
-    <nav className="navbar navbar-expand-lg navbar-light bg-transparent fixed-top">
+  <nav className={`navbar navbar-expand-lg navbar-light bg-transparent fixed-top app-navbar ${isHome ? 'home-white' : ''}`}>
       <div className="container-fluid">
-        {isAuthenticated ? (<Link className="navbar-brand" to="/">TripSync</Link>) : ((<Link className="navbar-brand" to="/" style={{ color: "#ffffff" }}>TripSync</Link>))}
+  {isAuthenticated ? (<Link className="navbar-brand" to="/">🌏TripSync</Link>) : ((<Link className="navbar-brand" to="/" style={{ color: "#ffffff" }}>🌏TripSync</Link>))}
         <div className="collapse navbar-collapse">
           <ul className="navbar-nav ms-auto">
             {isAuthenticated ? (

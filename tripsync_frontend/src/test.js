@@ -35,7 +35,7 @@ export default function Test() {
 
   return (
     <div>
-      <h1>TripSync Test</h1>
+  <h1>🌏TripSync Test</h1>
 
       <h2>Add User</h2>
       <form onSubmit={handleSubmit}>

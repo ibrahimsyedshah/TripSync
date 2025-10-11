@@ -14,7 +14,7 @@ export default function Home() {
   }, [user, navigate])
 
   return (
-    <div className="w-100">
+    <div className="w-100 home-page">
       <img
         src={images("./kayaking.jpg")}
         alt="Mountain"
@@ -24,9 +24,9 @@ export default function Home() {
       <div
         className="position-absolute top-50 start-50 translate-middle text-center text-white"
         style={{ padding: "0 1rem" }}>
-        <h1 className="fw-bold" style={{ fontSize: "clamp(40px,9vw,96px)" }}>TripSync</h1>
+  <h1 className="fw-bold" style={{ fontSize: "clamp(40px,9vw,96px)" }}>TripSync</h1>
         <p style={{ fontSize: "clamp(16px,3vw,28px)" }}>Dream. Plan. Sync.</p>
-        <Link to="/trip" className="btn btn-primary btn-lg fw-bold rounded-pill">
+  <Link to="/signup" className="btn-primary btn-lg fw-bold rounded-pill" style={{ textDecoration: 'none' }}>
           PLAN YOUR TRIP
         </Link>
       </div>
@@ -75,7 +75,7 @@ export default function Home() {
       className="d-flex align-items-center text-white"
       style={{
         minHeight: "60vh",
-        backgroundImage: `url(${images("./skyline.jpg")})`, // put your image in public/images
+        backgroundImage: `url(${images("./skyline.jpg")})`, 
         backgroundSize: "cover",
         backgroundPosition: "center",
         backgroundRepeat: "no-repeat",

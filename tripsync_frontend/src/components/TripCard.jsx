@@ -1,9 +1,10 @@
 import React from "react";
+import "../styles/elevations.css";
 import dateToString from "../utils/DateFormatter";
 
 export default function TripCard(trip) {
     return(
-        <div className="card shadow-sm border-0 h-100">
+  <div className="card elev-2 card-elev-hover h-100">
           <img
             src={trip.imageUrl}
             className="card-img-top img-fluid"
