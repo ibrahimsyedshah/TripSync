@@ -7,6 +7,7 @@ import Expenses from "../components/Expenses";
 import TextInput from "../components/TextInput";
 import "../styles/Trip.css";
 import "../styles/buttonStyles.css";
+import Comment from "../components/Comment";
 const BASE_URL = "http://localhost:8081/api/";
 
 export default function Trip() {
@@ -279,7 +280,7 @@ export default function Trip() {
                 role="tabpanel"
                 aria-labelledby="comments-tab"
               >
-                <h2>Comments</h2>
+                <Comment trip={trip}/>
               </div>
             </div>
           </section>

@@ -44,5 +44,5 @@ public class TripRequest {
 
     public LocalDate getDate() { return date; }
 
-    public void setDate() { this.date = date; }
+    public void setDate(LocalDate date) { this.date = date; }
 }
