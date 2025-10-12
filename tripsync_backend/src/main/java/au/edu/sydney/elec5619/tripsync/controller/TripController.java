@@ -2,7 +2,7 @@ package au.edu.sydney.elec5619.tripsync.controller;
 
 import java.util.List;
 
-import au.edu.sydney.elec5619.tripsync.model.TripMember;
+import au.edu.sydney.elec5619.tripsync.service.CommentService;
 import au.edu.sydney.elec5619.tripsync.service.ExpenseService;
 import au.edu.sydney.elec5619.tripsync.service.ItineraryService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,10 +21,11 @@ import au.edu.sydney.elec5619.tripsync.DTO.TripMemberDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.TripRequest;
 import au.edu.sydney.elec5619.tripsync.DTO.ItineraryDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.ItineraryRequest;
+import au.edu.sydney.elec5619.tripsync.DTO.CommentDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.CommentRequest;
 import au.edu.sydney.elec5619.tripsync.DTO.ExpenseDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.ExpenseRequest;
 import au.edu.sydney.elec5619.tripsync.service.TripService;
-import au.edu.sydney.elec5619.tripsync.service.ItineraryService;
 
 @RestController
 @RequestMapping("/api/trip")
@@ -36,14 +37,12 @@ public class TripController {
 
     @Autowired
     private ItineraryService itineraryService;
+
     @Autowired
     private ExpenseService expenseService;
 
-//    //Endpoint to get all trips
-//    @GetMapping
-//    public List<TripDTO> getAll() {
-//        return service.getAll();
-//    }
+    @Autowired
+    private CommentService commentService;
 
     //Endpoint to get all trips associated with logged in user
     @GetMapping("/user/{userId}")
@@ -98,6 +97,22 @@ public class TripController {
     @PostMapping("/{tripId}/expenses")
     public ResponseEntity<ExpenseDTO> addExpense(@PathVariable Long tripId, @RequestBody ExpenseRequest request) {
         ExpenseDTO saved = expenseService.addExpense(tripId, request);
+        return ResponseEntity.ok(saved);
+    }
+
+    //Endpoint to get all comments
+    @GetMapping("/{tripId}/comments")
+    public List<CommentDTO> getCommentsByTripId(@PathVariable Long tripId) {
+        return commentService.getComments(tripId);
+    }
+
+    //Endpoint to add a new comment
+    @PostMapping("/{tripId}/{userId}/comments")
+    public ResponseEntity<CommentDTO> addComment(
+            @PathVariable Long tripId,
+            @PathVariable Long userId,
+            @RequestBody CommentRequest request) {
+        CommentDTO saved = commentService.addComment(tripId, userId, request);
         return ResponseEntity.ok(saved);
     }
 }
