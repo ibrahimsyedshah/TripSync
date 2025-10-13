@@ -1,30 +1,121 @@
 package au.edu.sydney.elec5619.tripsync.controller;
 
 import org.springframework.web.bind.annotation.*;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import au.edu.sydney.elec5619.tripsync.DTO.UserDTO;
 import au.edu.sydney.elec5619.tripsync.model.User;
 import au.edu.sydney.elec5619.tripsync.service.UserService;
-import org.springframework.beans.factory.annotation.Autowired;
+
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "http://localhost:3000") // allow React frontend
 public class UserController {
-    
+
     @Autowired
     private UserService userService;
 
-    // Endpoint to get all users as DTOs
+    // ------------------------------------------------------------
+    // Get all users (for admin / debug)
+    // ------------------------------------------------------------
     @GetMapping
     public List<UserDTO> getAllUsers() {
         return userService.getAllUsers();
     }
 
-    // Endpoint to create a new user
+    // ------------------------------------------------------------
+    // Get a single user by ID
+    // ------------------------------------------------------------
+    @GetMapping("/{userId}")
+    public ResponseEntity<?> getUserById(@PathVariable Long userId) {
+        try {
+            UserDTO user = userService.getUserDTOById(userId);
+            return ResponseEntity.ok(user);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Create a new user (for signup)
+    // ------------------------------------------------------------
     @PostMapping
-    public UserDTO createUser(@RequestBody User user) {
-        return userService.createUser(user);
+    public ResponseEntity<?> createUser(@RequestBody User user) {
+        try {
+            UserDTO createdUser = userService.createUser(user);
+            return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Update username
+    // ------------------------------------------------------------
+    @PatchMapping("/{userId}/username")
+    public ResponseEntity<?> updateUsername(
+            @PathVariable Long userId,
+            @RequestBody Map<String, String> request) {
+        try {
+            String username = request.get("username");
+            UserDTO updatedUser = userService.updateUsername(userId, username);
+            return ResponseEntity.ok(updatedUser);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Update email
+    // ------------------------------------------------------------
+    @PatchMapping("/{userId}/email")
+    public ResponseEntity<?> updateEmail(
+            @PathVariable Long userId,
+            @RequestBody Map<String, String> request) {
+        try {
+            String email = request.get("email");
+            UserDTO updatedUser = userService.updateEmail(userId, email);
+            return ResponseEntity.ok(updatedUser);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Update profile picture (URL only)
+    // ------------------------------------------------------------
+    @PatchMapping("/{userId}/profile-picture")
+    public ResponseEntity<?> updateProfilePicture(
+            @PathVariable Long userId,
+            @RequestBody Map<String, String> request) {
+        try {
+            String profilePicture = request.get("profilePicture");
+            UserDTO updatedUser = userService.updateProfilePicture(userId, profilePicture);
+            return ResponseEntity.ok(updatedUser);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Update password
+    // ------------------------------------------------------------
+    @PatchMapping("/{userId}/password")
+    public ResponseEntity<?> updatePassword(
+            @PathVariable Long userId,
+            @RequestBody Map<String, String> request) {
+        try {
+            String oldPassword = request.get("oldPassword");
+            String newPassword = request.get("newPassword");
+            userService.updatePassword(userId, oldPassword, newPassword);
+            return ResponseEntity.ok(Map.of("message", "Password updated successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 }

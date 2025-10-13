@@ -3,34 +3,35 @@ import { Pencil } from "lucide-react";
 import { useAuth } from "../AuthContext";
 
 export default function Profile() {
-  const { user } = useAuth(); // Logged-in user
+  const { user, signIn } = useAuth(); // Logged-in user
   const [profile, setProfile] = useState({
     username: "",
     email: "",
-    profilePic: "",
+    profilePicture: "",
   });
 
   const [editing, setEditing] = useState({
     username: false,
     email: false,
-    profilePic: false,
+    profilePicture: false,
   });
 
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
   // Populate profile with user data on mount
   useEffect(() => {
+    console.log("Logged-in user:", user);
     if (user) {
       setProfile({
         username: user.username || "",
         email: user.email || "",
-        profilePic: user.profilePicture || "",
+        profilePicture: user.profilePicture || "",
       });
     }
   }, [user]);
-
   const handleEdit = (field) => {
     setEditing((prev) => ({ ...prev, [field]: !prev[field] }));
   };
@@ -39,27 +40,117 @@ export default function Profile() {
     setProfile((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleSave = (field) => {
-    // Here you would call your API to save updates
+  const handleSave = async (field) => {
+  if (!user || !user.userId) {
+    alert("User not logged in");
+    return;
+  }
+
+  let url = `http://localhost:8081/api/users/${user.userId}`;
+  let body = {};
+
+  if (field === "username") {
+    url += "/username";
+    body = { username: profile.username };
+  } else if (field === "email") {
+    url += "/email";
+    body = { email: profile.email };
+  } else if (field === "profilePicture") {
+    url += "/profile-picture";
+    body = { profilePicture: profile.profilePicture };
+  }
+
+  try {
+    const response = await fetch(url, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Update failed");
+    }
+
+    // Update local profile state
+    setProfile((prev) => ({ ...prev, [field]: data[field] }));
+
+    // Update auth context so all components see the new value
+    signIn({ ...user, [field]: data[field] });
+
     setEditing((prev) => ({ ...prev, [field]: false }));
     alert(`${field} updated successfully!`);
-  };
+  } catch (error) {
+    alert(`Error updating ${field}: ${error.message}`);
+  }
+};
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (newPassword !== confirmPassword) {
       alert("Passwords do not match");
       return;
     }
-    alert("Password changed successfully!");
-    setShowPasswordModal(false);
-    setNewPassword("");
-    setConfirmPassword("");
+
+    if (!user || !user.userId) {
+      alert("User not logged in");
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `http://localhost:8081/api/users/${user.userId}/password`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            oldPassword: currentPassword, // Replace with actual old password later
+            newPassword: newPassword,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Password update failed");
+      }
+
+      alert("Password changed successfully!");
+      setShowPasswordModal(false);
+      setNewPassword("");
+      setCurrentPassword("");
+      setConfirmPassword("");
+    } catch (error) {
+      alert(`Error: ${error.message}`);
+    }
   };
 
   return (
     <div className="container mt-5 pt-5 page-surface" style={{ maxWidth: 600 }}>
-      <h2 className="mb-4 text-center">Profile</h2>
+      {/* Profile Image */}
+      <div className="text-center mb-4">
+        <img
+          src={
+            profile.profilePicture ||
+            "https://static.vecteezy.com/system/resources/thumbnails/003/337/584/small_2x/default-avatar-photo-placeholder-profile-icon-vector.jpg"
+          } // placeholder if no image
+          alt="Profile"
+          style={{
+            width: 120,
+            height: 120,
+            borderRadius: "50%",
+            objectFit: "cover",
+            border: "2px solid #ccc",
+          }}
+        />
+      </div>
+      <h2 className="mb-4 text-center">{profile.username || "Profile"}</h2>
 
       {/* Profile Picture (URL input) */}
       <div className="mb-3 position-relative">
@@ -68,27 +159,27 @@ export default function Profile() {
           <input
             type="text"
             className="form-control"
-            value={profile.profilePic}
-            onChange={(e) => handleChange("profilePic", e.target.value)}
-            disabled={!editing.profilePic}
+            value={profile.profilePicture}
+            onChange={(e) => handleChange("profilePicture", e.target.value)}
+            disabled={!editing.profilePicture}
             style={{
-              cursor: editing.profilePic ? "text" : "not-allowed",
-              backgroundColor: editing.profilePic ? "white" : "#f9f9f9",
+              cursor: editing.profilePicture ? "text" : "not-allowed",
+              backgroundColor: editing.profilePicture ? "white" : "#f9f9f9",
             }}
             placeholder="Enter image URL"
           />
           <button
             type="button"
             className="btn btn-link p-2"
-            onClick={() => handleEdit("profilePic")}
+            onClick={() => handleEdit("profilePicture")}
             title="Edit Profile Picture"
           >
             <Pencil size={18} />
           </button>
-          {editing.profilePic && (
+          {editing.profilePicture && (
             <button
               className="btn btn-success btn-sm ms-2"
-              onClick={() => handleSave("profilePic")}
+              onClick={() => handleSave("profilePicture")}
             >
               Save
             </button>
@@ -196,6 +287,17 @@ export default function Profile() {
                 </div>
                 <div className="modal-body">
                   <div className="mb-3">
+                    <label className="form-label">Current Password</label>
+                    <input
+                      type="password"
+                      className="form-control"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="mb-3">
                     <label className="form-label">New Password</label>
                     <input
                       type="password"
@@ -217,10 +319,7 @@ export default function Profile() {
                   </div>
                 </div>
                 <div className="modal-footer">
-                  <button
-                    type="submit"
-                    className="btn btn-primary"
-                  >
+                  <button type="submit" className="btn btn-primary">
                     Update Password
                   </button>
                   <button
