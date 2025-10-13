@@ -7,12 +7,27 @@ import Expenses from "../components/Expenses";
 import TextInput from "../components/TextInput";
 import "../styles/Trip.css";
 import "../styles/buttonStyles.css";
+import Calendar from "./Calendar";
+
 import Comment from "../components/Comment";
 const BASE_URL = "http://localhost:8081/api/";
 
 export default function Trip() {
   const location = useLocation();
   const trip = location.state?.trip;
+
+    // Force reload on first mount to ensure calendar renders correctly
+  useEffect(() => {
+    const reloaded = sessionStorage.getItem("tripReloaded");
+    if (!reloaded) {
+      sessionStorage.setItem("tripReloaded", "true");
+      window.location.reload();
+    } else {
+      // clear flag so next trip change can trigger again
+      sessionStorage.removeItem("tripReloaded");
+    }
+  }, []);
+
   const navigate = useNavigate();
   const [tripMembers, setTripMembers] = useState([]);
   const [activities, setActivities] = useState([]);
@@ -54,6 +69,7 @@ export default function Trip() {
 
     fetchTripData();
   }, [trip]);
+  
 
   const deleteTrip = async () => {
     if (!trip) return;
@@ -272,7 +288,7 @@ export default function Trip() {
                 role="tabpanel"
                 aria-labelledby="calendar-tab"
               >
-                <h2>Calendar</h2>
+                <Calendar tripId={trip?.tripId} />
               </div>
               <div
                 className="tab-pane fade"

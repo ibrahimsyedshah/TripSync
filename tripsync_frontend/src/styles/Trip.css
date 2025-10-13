@@ -135,3 +135,32 @@
   .left-sidebar{ display:none }
   .trip-page{ padding-top:18px }
 }
+
+/* --- Fix calendar interaction issues inside Bootstrap tab panes --- */
+
+/* Ensure the active tab panel allows interaction */
+.tab-pane.active {
+  pointer-events: auto !important;
+}
+
+/* Allow clicks on calendar buttons and events */
+.rbc-toolbar button,
+.rbc-event,
+.rbc-day-bg,
+.rbc-header {
+  pointer-events: auto !important;
+}
+
+/* Optional: make scroll inside trip panel smooth */
+.tab-panel-wrapper {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Optional: improve calendar spacing */
+.rbc-calendar {
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+  padding: 10px;
+}
