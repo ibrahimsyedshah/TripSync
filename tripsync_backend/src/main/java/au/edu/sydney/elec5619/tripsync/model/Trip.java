@@ -41,4 +41,10 @@ public class Trip {
 
     @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL)
     private Set<TripMember> tripMembers = new HashSet<>(); // members of the trip
+
+    @OneToMany(mappedBy = "trip", cascade = CascadeType.ALL)
+    @com.fasterxml.jackson.annotation.JsonManagedReference
+    private Set<CalendarEvent> events = new HashSet<>();
 }
+
+
