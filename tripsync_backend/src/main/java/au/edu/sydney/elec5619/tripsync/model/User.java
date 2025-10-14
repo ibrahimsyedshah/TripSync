@@ -28,7 +28,7 @@ public class User {
     @Column(length = 100, nullable = false)
     private String username; // username
 
-    @Column(name = "profile_picture", length = 100)
+    @Column(name = "profile_picture", length = 500)
     private String profilePicture; // URL or path to profile picture
 
     @Column(name = "is_deleted")
@@ -36,6 +36,14 @@ public class User {
 
     @Column(name = "creation_date")
     private LocalDateTime creationDate = LocalDateTime.now(); // account creation timestamp
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @PreUpdate
+    public void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
 
     // Relationships
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
