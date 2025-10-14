@@ -12,19 +12,16 @@ export default function Comment({trip}) {
           const response = await fetch(`${BASE_URL}${trip?.tripId}/comments`, {
             method: 'GET', 
             headers: { 'Content-Type': 'application/json' }})
-          
-          if (response.ok) {
-            const data = await response.json()
-            setComments(data)
-          }
-          else {
-            alert("Something went wrong with the request")
-          }
 
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          
+          const data = await response.json()
+          setComments(data)
         }
         catch (error) {
-          console.log(error)
-          alert("Error loading comments")
+          console.error(error)
         }
     }
 
