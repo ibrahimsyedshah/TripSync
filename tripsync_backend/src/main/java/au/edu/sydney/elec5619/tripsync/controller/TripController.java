@@ -2,19 +2,18 @@ package au.edu.sydney.elec5619.tripsync.controller;
 
 import java.util.List;
 
+import au.edu.sydney.elec5619.tripsync.model.CalendarEvent;
+import au.edu.sydney.elec5619.tripsync.model.Itinerary;
+import au.edu.sydney.elec5619.tripsync.model.Trip;
+import au.edu.sydney.elec5619.tripsync.repository.CalendarEventRepository;
+import au.edu.sydney.elec5619.tripsync.repository.TripRepository;
+
 import au.edu.sydney.elec5619.tripsync.service.CommentService;
 import au.edu.sydney.elec5619.tripsync.service.ExpenseService;
 import au.edu.sydney.elec5619.tripsync.service.ItineraryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import au.edu.sydney.elec5619.tripsync.DTO.TripDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.TripMemberDTO;
@@ -29,7 +28,7 @@ import au.edu.sydney.elec5619.tripsync.service.TripService;
 
 @RestController
 @RequestMapping("/api/trip")
-@CrossOrigin(origins = "http://localhost:3000") 
+@CrossOrigin(origins = "http://localhost:3000")
 public class TripController {
 
     @Autowired
@@ -44,18 +43,24 @@ public class TripController {
     @Autowired
     private CommentService commentService;
 
-    //Endpoint to get all trips associated with logged in user
+    @Autowired
+    private TripRepository tripRepository;
+
+    @Autowired
+    private CalendarEventRepository calendarEventRepository;
+
+    // Endpoint to get all trips associated with logged-in user
     @GetMapping("/user/{userId}")
     public List<TripDTO> getTripsByUserId(@PathVariable Long userId) {
         return service.getTripsByUserId(userId);
     }
 
-    //Endpoint to create a new trip
+    // Endpoint to create a new trip
     @PostMapping("/create")
     public TripDTO create(@RequestBody TripRequest request) {
         return service.create(request);
     }
-    
+
     // Endpoint to delete a trip
     @DeleteMapping("/delete/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
@@ -63,50 +68,63 @@ public class TripController {
         return ResponseEntity.noContent().build();
     }
 
-    //Endpoint to get all members of a given trip
+    // Endpoint to get all members of a given trip
     @GetMapping("/{tripId}/members")
     public ResponseEntity<List<TripMemberDTO>> getTripMembers(@PathVariable Long tripId) {
         List<TripMemberDTO> members = service.getTripMembers(tripId);
         return ResponseEntity.ok(members);
     }
 
-    //Endpoint to get all itineraries of a trip
+    // Endpoint to get all itineraries of a trip
     @GetMapping("/{tripId}/itineraries")
     public ResponseEntity<List<ItineraryDTO>> getItineraries(@PathVariable Long tripId) {
         List<ItineraryDTO> activities = itineraryService.getItineraries(tripId);
         return ResponseEntity.ok(activities);
     }
 
-    //Endpoint to add a new itinerary
+    // ✅ Endpoint to add a new itinerary and automatically create a calendar event
     @PostMapping("/{tripId}/itineraries")
     public ResponseEntity<ItineraryDTO> addItinerary(
             @PathVariable Long tripId,
             @RequestBody ItineraryRequest request) {
+        // Save itinerary
         ItineraryDTO saved = itineraryService.addItinerary(tripId, request);
+
+        // Automatically create matching calendar event
+        Trip trip = tripRepository.findById(tripId)
+                .orElseThrow(() -> new RuntimeException("Trip not found"));
+
+        CalendarEvent event = new CalendarEvent();
+        event.setTitle(saved.getName());
+        event.setStart(saved.getDate());               // LocalDateTime directly
+        event.setEndTime(saved.getDate().plusHours(2));    // optional duration
+        event.setTrip(trip);
+        calendarEventRepository.save(event);
+
         return ResponseEntity.ok(saved);
     }
 
-    //Endpoint to get all expenses for a trip
+    // Endpoint to get all expenses for a trip
     @GetMapping("/{tripId}/expenses")
     public ResponseEntity<List<ExpenseDTO>> getExpenses(@PathVariable Long tripId) {
         List<ExpenseDTO> expenses = expenseService.getExpenses(tripId);
         return ResponseEntity.ok(expenses);
     }
 
-    //Endpoint to add a new expense
+    // Endpoint to add a new expense
     @PostMapping("/{tripId}/expenses")
     public ResponseEntity<ExpenseDTO> addExpense(@PathVariable Long tripId, @RequestBody ExpenseRequest request) {
         ExpenseDTO saved = expenseService.addExpense(tripId, request);
         return ResponseEntity.ok(saved);
     }
 
-    //Endpoint to get all comments
+    // Endpoint to get all comments
     @GetMapping("/{tripId}/comments")
     public List<CommentDTO> getCommentsByTripId(@PathVariable Long tripId) {
         return commentService.getComments(tripId);
     }
 
-    //Endpoint to add a new comment
+    // Endpoint to add a new comment
     @PostMapping("/{tripId}/{userId}/comments")
     public ResponseEntity<CommentDTO> addComment(
             @PathVariable Long tripId,
@@ -115,4 +133,24 @@ public class TripController {
         CommentDTO saved = commentService.addComment(tripId, userId, request);
         return ResponseEntity.ok(saved);
     }
+
+    // Endpoint to delete an itinerary and its calendar event
+    @DeleteMapping("/{tripId}/itineraries/{itineraryId}")
+    public ResponseEntity<Void> deleteItinerary(@PathVariable Long tripId, @PathVariable Long itineraryId) {
+        Itinerary itinerary = itineraryService.findById(itineraryId)
+                .orElseThrow(() -> new RuntimeException("Itinerary not found"));
+
+        // Delete the matching calendar event (match by title & start)
+        List<CalendarEvent> events = calendarEventRepository.findByTripTripId(tripId);
+        events.stream()
+                .filter(e -> e.getTitle().equals(itinerary.getName())
+                        && e.getStart().equals(itinerary.getDate()))
+                .forEach(calendarEventRepository::delete);
+
+        // Delete itinerary itself
+        itineraryService.deleteItinerary(itineraryId);
+
+        return ResponseEntity.noContent().build();
+    }
+
 }

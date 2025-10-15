@@ -32,6 +32,8 @@ export default function Trip() {
   const [tripMembers, setTripMembers] = useState([]);
   const [activities, setActivities] = useState([]);
   const [newActivity, setNewActivity] = useState({ name: "", date: "" });
+  //calendar refresh trigger
+  const [calendarRefreshTrigger, setCalendarRefreshTrigger] = useState(0);
 
   const [expenses, setExpenses] = useState([]);
   const [newExpense, setNewExpense] = useState({name: "", amount: "", isPaid: false});
@@ -115,6 +117,8 @@ export default function Trip() {
         const savedActivity = await res.json();
         setActivities([...activities, savedActivity]);
         setNewActivity({ name: "", date: "" });
+
+        setCalendarRefreshTrigger(prev => prev + 1); // force calendar to refresh
 
         const el = document.getElementById("addActivityModal");
         const bsModal = Modal.getInstance(el) || new Modal(el);
@@ -272,7 +276,12 @@ export default function Trip() {
                 role="tabpanel"
                 aria-labelledby="itinerary-tab"
               >
-                <Itineraries activities={activities} />
+                <Itineraries
+                  activities={activities}
+                  tripId={trip?.tripId}
+                  setActivities={setActivities}
+                  triggerCalendarRefresh={() => setCalendarRefreshTrigger(prev => prev + 1)}
+                />
               </div>
               <div
                 className="tab-pane fade"
@@ -288,7 +297,7 @@ export default function Trip() {
                 role="tabpanel"
                 aria-labelledby="calendar-tab"
               >
-                <Calendar tripId={trip?.tripId} />
+                <Calendar tripId={trip?.tripId} refreshTrigger={calendarRefreshTrigger} />
               </div>
               <div
                 className="tab-pane fade"
