@@ -29,19 +29,6 @@ public class TripService {
     @Autowired
     private TripMemberRepository tripMemberRepository;
 
-//    // Get all saved trips
-//    public List<TripDTO> getAll() {
-//        return tripRepository.findAll()
-//        .stream()
-//        .map(trip -> new TripDTO(
-//            trip.getTripId(),
-//            trip.getTitle(),
-//            trip.getImageUrl(),
-//            trip.getUser().getUserId(),
-//            trip.getDate()))
-//        .collect(Collectors.toList());
-//    }
-
     // Get trips asscociated with user
     public List<TripDTO> getTripsByUserId(Long userId) {
         List<TripDTO> associatedTrips = tripRepository.findByUserUserId(userId)
@@ -120,5 +107,34 @@ public class TripService {
                 ))
                 .collect(Collectors.toList());
     }
-    
+
+    // Add member to a trip
+    @Transactional
+    public void addMember(Long tripId, List<String> emails) {
+        if (emails.size() <= 0 && emails.isEmpty()) {
+            throw new RuntimeException("No emails received");
+        }
+
+        for (String email: emails) {
+            User user = userRepository.findByEmail(email).orElse(null);
+            Trip trip = tripRepository.findById(tripId).orElse(null);
+            List<TripMember> members = tripMemberRepository.findByTripTripId(trip.getTripId());
+            boolean memberExists = members.stream().anyMatch(tm -> tm.getUser().equals(user));
+
+            if (user != null && trip!= null && !memberExists) {
+                TripMember newMember = new TripMember();
+                newMember.setRole("editor");
+                newMember.setUser(user);
+                newMember.setTrip(trip);
+                tripMemberRepository.save(newMember);
+            }
+        }
+    }
+
+    // Allow member to leave a trip
+    public void removeMember(Long userId, Long tripId) {
+        TripMember member = tripMemberRepository.findByUser_UserIdAndTrip_TripId(userId, tripId)
+        .orElseThrow(() -> new RuntimeException("No member found"));
+        tripMemberRepository.delete(member);
+    }
 }

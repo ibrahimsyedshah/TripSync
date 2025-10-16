@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Modal } from "bootstrap";
+import { useAuth } from "../AuthContext";
 import TripDashboard from "../components/TripDashboard";
 import Itineraries from "../components/Itineraries";
 import Expenses from "../components/Expenses";
@@ -14,6 +15,7 @@ const BASE_URL = "http://localhost:8081/api/";
 
 export default function Trip() {
   const location = useLocation();
+  const { user } = useAuth();
   const trip = location.state?.trip;
 
     // Force reload on first mount to ensure calendar renders correctly
@@ -73,11 +75,13 @@ export default function Trip() {
 
   const deleteTrip = async () => {
     if (!trip) return;
-    const confirmed = window.confirm("Are you sure you want to delete this trip? This action cannot be undone.");
+    var alertText = trip.role == "admin" ? "Are you sure you want to delete this trip? This action cannot be undone." : "Are you sure you want to leave this trip?"
+    const confirmed = window.confirm(alertText);
     if (!confirmed) return;
 
     try {
-      const res = await fetch(`${BASE_URL}trip/${trip.tripId}`, {
+      var apiUrl = trip.role == "admin" ? `${BASE_URL}trip/${trip.tripId}` : `${BASE_URL}trip/${trip.tripId}/${user.userId}/delete/member`
+      const res = await fetch(apiUrl, {
         method: "DELETE",
       });
 
@@ -86,7 +90,7 @@ export default function Trip() {
         navigate("/dashboard");
       } else {
         const data = await res.json().catch(() => ({}));
-        alert(data.message || "Failed to delete trip");
+        alert(data.message || "Failed to delete or leave trip");
       }
     } catch (err) {
       console.error(err);
@@ -262,7 +266,7 @@ export default function Trip() {
                   />
 
                   <div style={{ position: 'absolute', right: 0, bottom: 0 }}>
-                    <button className="btn btn-danger" onClick={deleteTrip}>Delete</button>
+                    <button className="btn btn-danger" onClick={deleteTrip}>{trip.role == "admin" ? "Delete trip": "Leave trip"}</button>
                   </div>
                 </div>
               </div>
