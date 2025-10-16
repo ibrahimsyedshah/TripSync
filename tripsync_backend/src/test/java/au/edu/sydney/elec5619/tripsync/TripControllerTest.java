@@ -1,0 +1,402 @@
+package au.edu.sydney.elec5619.tripsync;
+
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import au.edu.sydney.elec5619.tripsync.DTO.CommentDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.CommentRequest;
+import au.edu.sydney.elec5619.tripsync.DTO.ExpenseDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.ExpenseRequest;
+import au.edu.sydney.elec5619.tripsync.DTO.ItineraryDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.ItineraryRequest;
+import au.edu.sydney.elec5619.tripsync.DTO.TripDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.TripMemberDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.TripRequest;
+import au.edu.sydney.elec5619.tripsync.controller.TripController;
+import au.edu.sydney.elec5619.tripsync.service.CommentService;
+import au.edu.sydney.elec5619.tripsync.service.ExpenseService;
+import au.edu.sydney.elec5619.tripsync.service.ItineraryService;
+import au.edu.sydney.elec5619.tripsync.service.TripService;
+
+@ExtendWith(MockitoExtension.class)
+public class TripControllerTest {
+
+    @Mock private TripService tripService;
+
+    @Mock private ItineraryService itineraryService;
+
+    @Mock private ExpenseService expenseService;
+
+    @Mock private CommentService commentService;
+
+    @InjectMocks
+    private TripController tripController; 
+    
+    private TripDTO dto(long tripId, String title, String imageUrl, long userId, LocalDate date, String role) {
+        return new TripDTO(tripId, title, imageUrl, userId, date, role);
+    }
+
+    private TripRequest req(String title, String img, Long userId, LocalDate date) {
+        return new TripRequest(title, img, userId, date);
+    }
+
+    private TripMemberDTO member(long roleId, String role, long userId, String username) {
+        return new TripMemberDTO(roleId, role, userId, username);
+    }
+
+    private ItineraryDTO itinerary(long id, String name, LocalDateTime date) {
+        return new ItineraryDTO(id, name, date);
+    }
+
+    private ExpenseDTO expense(Long id, String name, Double amount, boolean isPaid) {
+        return new ExpenseDTO(id, name, amount, isPaid);
+    }
+
+    private ItineraryRequest itineraryRequest(String name, LocalDateTime date) {
+        ItineraryRequest r = new ItineraryRequest();
+        r.setName(name);
+        r.setDate(date);
+        return r;
+    }
+
+    private ExpenseRequest expenseRequest(String name, Double amount, boolean paid) {
+        ExpenseRequest req = new ExpenseRequest();
+        req.setName(name);
+        req.setAmount(amount);
+        req.setIsPaid(paid);
+        return req;
+    }
+
+    private CommentRequest commentRequest(String content) {
+        CommentRequest request = new CommentRequest(content);
+        request.setContent(content);
+        return request;
+    }
+
+    private CommentDTO comment(Long commentId, String username, String content, LocalDateTime timestamp) {
+        return new CommentDTO(commentId, username, content, LocalDateTime.now());
+    }
+
+    // ======= Trips =======
+    
+    // Fetch trips
+    @Test
+    void getTrips_returnsServiceResult() {
+        long userId = 43L;
+        var d1 = dto(11L, "Sydney", "http://img/11.jpg", userId, LocalDate.of(2025, 6, 1), "ADMIN");
+        var d2 = dto(12L, "Melbourne", "http://img/12.jpg", userId, LocalDate.of(2025, 6, 2), "EDITOR");
+
+        when(tripService.getTripsByUserId(userId)).thenReturn(List.of(d1, d2));
+
+        var out = tripController.getTripsByUserId(userId);
+
+        assertEquals(2, out.size());
+        assertEquals(11L, out.get(0).getTripId());
+        assertEquals(12L, out.get(1).getTripId());
+        verify(tripService).getTripsByUserId(userId);
+    }
+
+    // Return empty trip list
+    @Test
+    void getTrips_emptyList() {
+        long userId = 77L;
+        when(tripService.getTripsByUserId(userId)).thenReturn(List.of());
+
+        var out = tripController.getTripsByUserId(userId);
+
+        assertEquals(0, out.size());
+        verify(tripService).getTripsByUserId(userId);
+    } 
+
+    // Create trips
+    @Test
+    void createTrip_returnsServiceResult() {
+        var request  = req("Sydney", "http://img/11.jpg", 43L, LocalDate.of(2025,6,1));
+        var expected = dto(11L, "Sydney", "http://img/11.jpg", 43L, LocalDate.of(2025,6,1), "ADMIN");
+
+        when(tripService.create(request)).thenReturn(expected);
+
+        var out = tripController.create(request);
+
+        assertNotNull(out);
+        assertEquals(11L, out.getTripId());
+        assertEquals("Sydney", out.getTitle());
+        assertEquals("http://img/11.jpg", out.getImageUrl());
+        assertEquals(43L, out.getUserId());
+        assertEquals(LocalDate.of(2025,6,1), out.getDate());
+        assertEquals("ADMIN", out.getRole());
+
+        // verify the controller forwarded the SAME request object
+        ArgumentCaptor<TripRequest> cap = ArgumentCaptor.forClass(TripRequest.class);
+        verify(tripService).create(cap.capture());
+        assertSame(request, cap.getValue());
+    }
+
+    // Return null on no data
+    @Test
+    void createTrip_serviceReturnsNull() {
+        var request = req("X", null, 1L, LocalDate.of(2025,1,1));
+        when(tripService.create(request)).thenReturn(null);
+
+        var out = tripController.create(request);
+
+        assertNull(out);
+        verify(tripService).create(request);
+    }
+
+    // Delete trip with success
+    @Test
+    void deleteTrip_success_returns204() {
+        long tripId = 10L;
+
+        ResponseEntity<Void> response = tripController.delete(tripId);
+
+        verify(tripService).remove(tripId);
+        assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
+    }
+
+    // Delete trip with runtime error
+    @Test
+    void deleteTrip_returnsRuntimeException() {
+        long tripId = 99L;
+        doThrow(new RuntimeException("Trip not found")).when(tripService).remove(tripId);
+
+        assertThrows(RuntimeException.class, () -> tripController.delete(tripId));
+        verify(tripService).remove(tripId);
+    }
+
+    // Get trip members
+    @Test
+    void getMembers_returns200AndList() {
+        long tripId = 1L;
+        var m1 = member(1L, "ADMIN", 10L, "alice");
+        var m2 = member(2L, "EDITOR", 11L, "bob");
+
+        when(tripService.getTripMembers(tripId)).thenReturn(List.of(m1, m2));
+
+        ResponseEntity<List<TripMemberDTO>> resp = tripController.getTripMembers(tripId);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertEquals(2, resp.getBody().size());
+        assertEquals(1L, resp.getBody().get(0).getRoleId());
+        assertEquals("ADMIN", resp.getBody().get(0).getRole());
+        assertEquals(10L, resp.getBody().get(0).getUserId());
+        assertEquals("alice", resp.getBody().get(0).getUsername());
+        verify(tripService).getTripMembers(tripId);
+    }
+
+    // Get trip members returning status ok
+    @Test
+    void getMembers_empty_returns200AndEmptyList() {
+        long tripId = 2L;
+        when(tripService.getTripMembers(tripId)).thenReturn(List.of());
+
+        ResponseEntity<List<TripMemberDTO>> resp = tripController.getTripMembers(tripId);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertTrue(resp.getBody().isEmpty());
+        verify(tripService).getTripMembers(tripId);
+    }
+
+    // ======= ITINERARIES =======
+
+    // Return list of itineraries with status ok
+    @Test
+    void getItineraries_returnsListStatus200() {
+        long tripId = 5L;
+        var i1 = itinerary(100L, "Day 1 - Arrival", LocalDateTime.of(2025, 6, 10, 10, 0));
+        var i2 = itinerary(101L, "City Tour", LocalDateTime.of(2025, 6, 11, 9, 30));
+
+        when(itineraryService.getItineraries(tripId)).thenReturn(List.of(i1, i2));
+
+        ResponseEntity<List<ItineraryDTO>> response = tripController.getItineraries(tripId);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(2, response.getBody().size());
+        assertEquals("Day 1 - Arrival", response.getBody().get(0).getName());
+        verify(itineraryService).getItineraries(tripId);
+    }
+
+    // Return empty itinerary list
+    @Test
+    void getItineraries_EmptyList() {
+        long tripId = 10L;
+
+        when(itineraryService.getItineraries(tripId)).thenReturn(List.of());
+
+        ResponseEntity<List<ItineraryDTO>> response = tripController.getItineraries(tripId);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isEmpty());
+        verify(itineraryService).getItineraries(tripId);
+    }
+
+    // Add and return the saved itinerary DTO
+    @Test
+    void addItinerary_returnsSavedItineraryDTO() {
+        long tripId = 100L;
+        var request = itineraryRequest("Day 1 - Arrival", LocalDateTime.of(2025, 6, 10, 10, 0));
+        var saved = itinerary(500L, "Day 1 - Arrival", LocalDateTime.of(2025, 6, 10, 10, 0));
+
+        when(itineraryService.addItinerary(tripId, request)).thenReturn(saved);
+
+        ResponseEntity<ItineraryDTO> response = tripController.addItinerary(tripId, request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(500L, response.getBody().getItineraryId());
+        assertEquals("Day 1 - Arrival", response.getBody().getName());
+        verify(itineraryService).addItinerary(tripId, request);
+    }
+
+    // Add and return null responses
+    @Test
+    void addItinerary_allowsNullResponse() {
+        long tripId = 100L;
+        var request = itineraryRequest("Empty", LocalDateTime.now());
+        when(itineraryService.addItinerary(tripId, request)).thenReturn(null);
+
+        ResponseEntity<ItineraryDTO> response = tripController.addItinerary(tripId, request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNull(response.getBody());
+        verify(itineraryService).addItinerary(tripId, request);
+    }
+
+    // ======= EXPENSES =======
+
+    // Get list of expenses and return status ok
+    @Test
+    void getExpenses_returnsListStatus200() {
+        long tripId = 1L;
+        var e1 = expense(10L, "Hotel", 250.0, true);
+        var e2 = expense(11L, "Taxi", 60.5, false);
+
+        when(expenseService.getExpenses(tripId)).thenReturn(List.of(e1, e2));
+
+        ResponseEntity<List<ExpenseDTO>> response = tripController.getExpenses(tripId);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(2, response.getBody().size());
+        assertEquals("Hotel", response.getBody().get(0).getName());
+        assertTrue(response.getBody().get(0).getIsPaid());
+        verify(expenseService).getExpenses(tripId);
+    }
+
+    // Get expenses and return empty list with status ok
+    @Test
+    void getExpenses_empty_returnsEmptyListStatus200() {
+        long tripId = 2L;
+        when(expenseService.getExpenses(tripId)).thenReturn(List.of());
+
+        ResponseEntity<List<ExpenseDTO>> response = tripController.getExpenses(tripId);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertTrue(response.getBody().isEmpty());
+        verify(expenseService).getExpenses(tripId);
+    }
+
+    // Add expense with status ok
+    @Test
+    void addExpense_returnsSavedDTOWithStatus200() {
+        long tripId = 100L;
+        var request = expenseRequest("Hotel", 250.0, true);
+        var saved   = expense(501L, "Hotel", 250.0, true);
+
+        when(expenseService.addExpense(tripId, request)).thenReturn(saved);
+
+        ResponseEntity<ExpenseDTO> resp = tripController.addExpense(tripId, request);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertNotNull(resp.getBody());
+        assertEquals(501L, resp.getBody().getExpenseId());
+        assertEquals("Hotel", resp.getBody().getName());
+        assertEquals(250.0, resp.getBody().getAmount());
+        assertTrue(resp.getBody().getIsPaid());
+        verify(expenseService).addExpense(tripId, request);
+    }
+
+    // Add expense with service returning null
+    @Test
+    void addExpense_allowsNullBody() {
+        long tripId = 100L;
+        var request = expenseRequest("Taxi", 60.5, false);
+        when(expenseService.addExpense(tripId, request)).thenReturn(null);
+
+        ResponseEntity<ExpenseDTO> resp = tripController.addExpense(tripId, request);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertNull(resp.getBody());
+        verify(expenseService).addExpense(tripId, request);
+    }
+
+    // ======= COMMENT =======
+
+    // Get comments with status 200
+    @Test
+    void getComments_returnsListWithStatus200() {
+        long tripId = 10L;
+        var c1 = comment(1L, "alice", "Hello", LocalDateTime.now());
+        var c2 = comment(2L, "bob", "Nice trip", LocalDateTime.now());
+
+        when(commentService.getComments(tripId)).thenReturn(List.of(c1, c2));
+
+        var out = tripController.getCommentsByTripId(tripId);
+
+        assertEquals(2, out.size());
+        assertEquals("alice", out.get(0).getUsername());
+        verify(commentService).getComments(tripId);
+    }
+
+    // Get empty list of comments
+    @Test
+    void getComments_emptyList_propagatesEmpty() {
+        long tripId = 20L;
+        when(commentService.getComments(tripId)).thenReturn(List.of());
+
+        var out = tripController.getCommentsByTripId(tripId);
+
+        assertNotNull(out);
+        assertTrue(out.isEmpty());
+        verify(commentService).getComments(tripId);
+    }
+
+    // Add comment and return the saved comment
+    @Test
+    void addComment_returnsSavedComment() {
+        long tripId = 5L;
+        long userId = 43L;
+        var request = commentRequest("Hello there");
+        var saved = comment(1L, "alice", "Hello there", LocalDateTime.now());
+
+        when(commentService.addComment(tripId, userId, request)).thenReturn(saved);
+
+        ResponseEntity<CommentDTO> response = tripController.addComment(tripId, userId, request);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(1L, response.getBody().getCommentId());
+        assertEquals("Hello there", response.getBody().getContent());
+        verify(commentService).addComment(tripId, userId, request);
+    }
+}

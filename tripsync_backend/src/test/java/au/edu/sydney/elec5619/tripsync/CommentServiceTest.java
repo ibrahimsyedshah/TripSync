@@ -1,12 +1,16 @@
 package au.edu.sydney.elec5619.tripsync;
 
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -69,6 +73,8 @@ public class CommentServiceTest {
         return comment;
     }
 
+    // ======= FETCH COMMENTS =======
+
     //Fetch all comments and the list must not be empty
     @Test
     void getCommentsByTripId_returnsANoneEmptyList() {
@@ -105,6 +111,18 @@ public class CommentServiceTest {
 
         verify(commentRepository, times(1)).findByTripTripId(tripId);
         verifyNoMoreInteractions(commentRepository);
+    }
+
+    // Return empty list if there is no comment
+    @Test
+    void getCommentsByTrip_empty_returnsEmptyList() {
+        long tripId = 6L;
+        when(commentRepository.findByTripTripId(tripId)).thenReturn(List.of());
+
+        var out = commentService.getComments(tripId);
+
+        assertTrue(out.isEmpty());
+        verify(commentRepository).findByTripTripId(tripId);
     }
 
     @Test
@@ -151,5 +169,33 @@ public class CommentServiceTest {
         verify(userRepository).findById(userId);
         verify(tripRepository).findById(tripId);
         verifyNoMoreInteractions(userRepository, tripRepository);
+    }
+
+    // An error must be thrown if no trip found 
+    @Test
+    void addComment_tripNotFound_throws_andDoesNotSave() {
+        long tripId = 123L, userId = 50L;
+        CommentRequest request = new CommentRequest("Great trip!");
+        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+            () -> commentService.addComment(tripId, userId, request));
+
+        verify(userRepository, never()).findById(anyLong());
+        verify(commentRepository, never()).save(any());
+    }
+
+    // An error must be thrown if no user found
+    @Test
+    void addComment_userNotFound_throws_andDoesNotSave() {
+        long tripId = 123L, userId = 50L;
+        CommentRequest request = new CommentRequest("Great trip!");
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(trip(tripId)));
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+            () -> commentService.addComment(tripId, userId, request));
+
+        verify(commentRepository, never()).save(any());
     }
 }

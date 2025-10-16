@@ -2,15 +2,21 @@ package au.edu.sydney.elec5619.tripsync;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -74,6 +80,7 @@ class TripServiceTest {
         return t;
     }
 
+    // ======= FETCH TRIPS =======
     // Get all trips from both admin and editor and return without duplications
     @Test
     void getTripsForUser_AdminAndEditor_noDuplicate() {
@@ -115,6 +122,23 @@ class TripServiceTest {
         verify(tripMemberRepository).findByUserUserId(userId);
         verifyNoMoreInteractions(tripRepository);
     }
+
+    // Return only admin trips if there is no trips from editors
+    @Test
+    void returnsAdminOnly_whenEditorIsEmpty() {
+        long userId = 43L;
+        var adminTrips = List.of(trip(7L, "My Trip", "img1.jpg", userId, LocalDate.now()));
+
+        when(tripRepository.findByUserUserId(userId)).thenReturn(new ArrayList<>(adminTrips));
+        when(tripMemberRepository.findByUserUserId(userId)).thenReturn(new ArrayList<>());
+
+        var out = tripService.getTripsByUserId(userId);
+
+        assertEquals(1, out.size());
+        assertEquals(7L, out.get(0).getTripId());
+    }
+
+    // ======= ADD TRIPS =======
 
     // Create a new trip and return data
     @Test
@@ -178,6 +202,26 @@ class TripServiceTest {
         verifyNoMoreInteractions(tripRepository, tripMemberRepository, userRepository);
     }
 
+    // Runtime error must be thrown when there is no user id
+    @Test
+    void createTrip_userNotFound_throwsRuntimeException() {
+        long userId = 99L;
+        TripRequest request = new TripRequest(
+            "Blue Mountains", 
+            "blue.jpg", 
+            43L, 
+            LocalDate.of(2025, 10, 20));
+
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> tripService.create(request));
+
+        verify(tripRepository, never()).save(any());
+        verify(tripMemberRepository, never()).save(any());
+    }
+
+    // ======= DELETE TRIP =======
+
     // Delete a trip
     @Test
     void deleteTrip_byId() {
@@ -191,6 +235,23 @@ class TripServiceTest {
         verify(tripRepository).existsById(tripId);
         verify(tripRepository).deleteById(tripId);
     }
+
+    // Throw runtime error on no trip
+    @Test
+    void deleteTrip_tripNotFound_throwsException() {
+        long tripId = 999L;
+
+        // Mock repo to return empty
+        when(tripRepository.existsById(tripId)).thenReturn(false);
+
+        // Assert exception
+        assertThrows(RuntimeException.class, () -> tripService.remove(tripId));
+
+        // Delete should not be called
+        verify(tripRepository, never()).delete(any());
+    }
+
+    // ======= GET TRIP MEMBERS =======
 
     // Get all trip members for a specific trip
     @Test
@@ -231,5 +292,18 @@ class TripServiceTest {
         assertThat(result.get(1).getRole()).isEqualTo("editor");
 
         verify(tripMemberRepository, times(1)).findByTripTripId(tripId);
+    }
+
+    // Return empty list on no member
+    @Test
+    void getMembersByTrip_returnsEmptyList() {
+        long tripId = 99L;
+        when(tripMemberRepository.findByTripTripId(tripId)).thenReturn(List.of());
+
+        List<TripMemberDTO> out = tripService.getTripMembers(tripId);
+
+        assertNotNull(out);
+        assertTrue(out.isEmpty());
+        verify(tripMemberRepository).findByTripTripId(tripId);
     }
 }
