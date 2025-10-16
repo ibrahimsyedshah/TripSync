@@ -75,12 +75,12 @@ export default function Trip() {
 
   const deleteTrip = async () => {
     if (!trip) return;
-    var alertText = trip.role == "admin" ? "Are you sure you want to delete this trip? This action cannot be undone." : "Are you sure you want to leave this trip?"
+    var alertText = trip.role === "admin" ? "Are you sure you want to delete this trip? This action cannot be undone." : "Are you sure you want to leave this trip?"
     const confirmed = window.confirm(alertText);
     if (!confirmed) return;
 
     try {
-      var apiUrl = trip.role == "admin" ? `${BASE_URL}trip/${trip.tripId}` : `${BASE_URL}trip/${trip.tripId}/${user.userId}/delete/member`
+      var apiUrl = trip.role === "admin" ? `${BASE_URL}trip/${trip.tripId}` : `${BASE_URL}trip/${trip.tripId}/${user.userId}/delete/member`
       const res = await fetch(apiUrl, {
         method: "DELETE",
       });
@@ -266,7 +266,7 @@ export default function Trip() {
                   />
 
                   <div style={{ position: 'absolute', right: 0, bottom: 0 }}>
-                    <button className="btn btn-danger" onClick={deleteTrip}>{trip.role == "admin" ? "Delete trip": "Leave trip"}</button>
+                    <button className="btn btn-danger" onClick={deleteTrip}>{trip.role === "admin" ? "Delete trip": "Leave trip"}</button>
                   </div>
                 </div>
               </div>
