@@ -15,10 +15,10 @@ const localizer = dateFnsLocalizer({
 
 const BASE_URL = "http://localhost:8081/api";
 
-export default function CalendarPage({ tripId }) {
+export default function CalendarPage({ tripId, refreshTrigger }) {
   const [events, setEvents] = useState([]);
 
-  // ✅ Load events
+  // ✅ Load events whenever tripId or refreshTrigger changes
   useEffect(() => {
     if (!tripId) return;
 
@@ -30,7 +30,7 @@ export default function CalendarPage({ tripId }) {
           const formatted = data.map((event) => ({
             ...event,
             start: new Date(event.start),
-            end: new Date(event.endTime), // ✅ backend field name is endTime
+            end: new Date(event.endTime),
           }));
           setEvents(formatted);
         } else {
@@ -42,79 +42,80 @@ export default function CalendarPage({ tripId }) {
     };
 
     fetchEvents();
-  }, [tripId]);
+  }, [tripId, refreshTrigger]);
 
-  // ✅ Add event
-  const handleSelectSlot = async ({ start, end }) => {
-    const title = window.prompt("Event title:");
-    if (!title) return;
-
-    try {
-      const response = await fetch(`${BASE_URL}/trip/${tripId}/calendar-events`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title,
-          start,
-          endTime: end, // ✅ backend expects `endTime`
-        }),
-      });
-
-      if (response.ok) {
-        const savedEvent = await response.json();
-        savedEvent.start = new Date(savedEvent.start);
-        savedEvent.end = new Date(savedEvent.endTime);
-        setEvents((prev) => [...prev, savedEvent]);
-      } else {
-        console.error("Failed to save event:", response.status);
-      }
-    } catch (err) {
-      console.error("Error saving event:", err);
-    }
-  };
-
-  // ✅ Delete event
-  const handleSelectEvent = async (event) => {
-    const confirmDelete = window.confirm(`Delete event "${event.title}"?`);
-    if (!confirmDelete) return;
+  // ✅ Export calendar as .ics
+  const handleExportCalendar = async () => {
+    if (!tripId) return;
 
     try {
-      const response = await fetch(`${BASE_URL}/trip/${tripId}/calendar-events/${event.id}`, {
-        method: "DELETE",
-      });
-
-      if (response.ok) {
-        setEvents((prev) => prev.filter((e) => e.id !== event.id));
-      } else {
-        console.error("Failed to delete event:", response.status);
+      const response = await fetch(`${BASE_URL}/trip/${tripId}/calendar-events/export`);
+      if (!response.ok) {
+        console.error("Failed to export calendar");
+        return;
       }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "trip_calendar.ics";
+      link.click();
+      window.URL.revokeObjectURL(url);
     } catch (err) {
-      console.error("Error deleting event:", err);
+      console.error("Error exporting calendar:", err);
     }
   };
 
   return (
     <div
       style={{
-        height: "70vh",
+        height: "72vh",
         background: "white",
         borderRadius: "12px",
         padding: "16px",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
       }}
     >
-      <RBC
-        localizer={localizer}
-        events={events}
-        startAccessor="start"
-        endAccessor="end"
-        selectable
-        onSelectSlot={handleSelectSlot}
-        onSelectEvent={handleSelectEvent}
-        defaultView="month"
-        views={["month", "week", "day"]}
-        popup
-        style={{ height: "100%" }}
-      />
+      {/* calendar*/}
+      <div style={{ flex: 1 }}>
+        <RBC
+          localizer={localizer}
+          events={events}
+          startAccessor="start"
+          endAccessor="end"
+          selectable={false}
+          defaultView="month"
+          views={["month", "week", "day"]}
+          popup
+          style={{ height: "100%" }}
+        />
+      </div>
+
+      {/* export button*/}
+      <div
+        style={{
+          marginTop: "5px",
+          marginBottom: "0px",
+          display: "flex",
+          justifyContent: "center",
+        }}
+      >
+        <button
+          onClick={handleExportCalendar}
+          className="btn btn-outline-primary"
+          style={{
+            padding: "5px 40px",
+            fontSize: "0.8rem",
+            borderRadius: "20px",
+            width: "fit-content",
+          }}
+        >
+          📤 Export Calendar
+        </button>
+      </div>
     </div>
   );
 }
