@@ -6,7 +6,7 @@ import "../styles/buttonStyles.css";
 import "../styles/elevations.css";
 import TripCard from "../components/TripCard";
 import TextInput from "../components/TextInput";
-const BASE_URL = "http://localhost:8081/api/"
+const BASE_URL = "http://localhost:8081/api/";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -18,50 +18,55 @@ export default function Dashboard() {
     try {
       const response = await fetch(BASE_URL + `trip/user/${user.userId}`, {
         method: "GET",
-        headers: { "Content-Type": "application/json" }});
+        headers: { "Content-Type": "application/json" },
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        console.log(data)
+        const data = await response.json();
+        console.log(data);
         setTrips(data);
       } else {
         alert("Something went wrong with the request");
       }
+    } catch (error) {
+      console.log(error);
+      alert("Error connecting to server");
     }
-    catch (error) {
-      console.log(error)
-      alert("Error connecting to server")
-    }
-  }
+  };
 
   const handleAddTrip = async (e) => {
     e.preventDefault();
 
     const trip = {
-      title: newTrip.title,
-      imageUrl: newTrip.imageUrl,
-      userId: user.userId
+      title: newTrip.title?.trim() || "Untitled Trip",
+      imageUrl:
+        newTrip.imageUrl && newTrip.imageUrl.trim() !== ""
+          ? newTrip.imageUrl.trim()
+          : "https://t4.ftcdn.net/jpg/02/47/57/21/360_F_247572130_spoD8QDVMaOJc6oUqOpuHBkfZ1dRkAaT.jpg",
+      userId: user.userId,
     };
 
     try {
+      console.log("Trip being sent:", trip);
+
       const response = await fetch(BASE_URL + "trip/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(trip)});
+        body: JSON.stringify(trip),
+      });
 
       if (response.ok) {
-        const data = await response.json()
-        console.log(data)
-        trip.tripId = data.tripId
+        const data = await response.json();
+        console.log(data);
+        trip.tripId = data.tripId;
         setTrips([...trips, trip]);
         setNewTrip({ title: "", imageUrl: "" });
       } else {
         alert("Something went wrong with the request");
       }
-    }
-    catch (error) {
-      console.log(error)
-      alert("Error connecting to server")
+    } catch (error) {
+      console.log(error);
+      alert("Error connecting to server");
     }
 
     // close modal
@@ -79,11 +84,13 @@ export default function Dashboard() {
     if (user?.userId) {
       fetchTrips();
     }
-
   }, [user]);
 
   return (
-  <div className="container mt-5 pt-5 page-surface" style={{ paddingTop: 56 }}>
+    <div
+      className="container mt-5 pt-5 page-surface"
+      style={{ paddingTop: 56 }}
+    >
       {/* Header: welcome centered; button placed top-right in header area */}
       <div className="position-relative mb-4" style={{ paddingTop: 6 }}>
         <div className="text-center">
@@ -91,7 +98,10 @@ export default function Dashboard() {
         </div>
 
         {/* Button appears on the right side of the header; uses absolute positioning on md+ */}
-        <div className="d-none d-md-block" style={{ position: "absolute", right: 0, top: 0 }}>
+        <div
+          className="d-none d-md-block"
+          style={{ position: "absolute", right: 0, top: 0 }}
+        >
           <button
             className="btn-primary"
             data-bs-toggle="modal"
@@ -123,7 +133,9 @@ export default function Dashboard() {
           <div
             key={trip.tripId}
             className="col-lg-4 col-md-6 col-sm-12 mb-4"
-            onClick={() => navigate(`/trip/${trip.tripId}`, { state: { trip } })}
+            onClick={() =>
+              navigate(`/trip/${trip.tripId}`, { state: { trip } })
+            }
             style={{ cursor: "pointer" }}
           >
             <TripCard {...trip} />
@@ -154,34 +166,49 @@ export default function Dashboard() {
               <div className="modal-body">
                 <div className="mb-3">
                   <TextInput
-                  type="text"
-                  label="Trip Title"
-                  value={newTrip.title ?? ""}
-                  placeholder="Enter title"
-                  onChange={setField("title")} />
+                    type="text"
+                    label="Trip Title"
+                    value={newTrip.title ?? ""}
+                    placeholder="Enter title"
+                    onChange={setField("title")}
+                  />
                 </div>
 
                 <div className="mb-3">
                   <TextInput
-                  type="text"
-                  label="Image URL"
-                  value={newTrip.imageUrl ?? ""}
-                  placeholder="Enter image url"
-                  onChange={setField("imageUrl")} />
+                    type="text"
+                    label="Image URL"
+                    value={newTrip.imageUrl ?? ""}
+                    placeholder="Enter image url"
+                    onChange={setField("imageUrl")}
+                  />
                 </div>
 
                 <div className="mb-3">
                   <TextInput
-                  type="date"
-                  label="Trip Date"
-                  value={newTrip.date ?? ""}
-                  onChange={setField("date")} />
+                    type="date"
+                    label="Trip Date"
+                    value={newTrip.date ?? ""}
+                    onChange={setField("date")}
+                  />
                 </div>
-
               </div>
               <div className="modal-footer">
-                <button type="submit" className="btn-primary" data-bs-dismiss="modal">Add Trip</button>
-                <button type="button" className="btn-secondary" data-bs-dismiss="modal"> Cancel</button>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  data-bs-dismiss="modal"
+                >
+                  Add Trip
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  data-bs-dismiss="modal"
+                >
+                  {" "}
+                  Cancel
+                </button>
               </div>
             </form>
           </div>
