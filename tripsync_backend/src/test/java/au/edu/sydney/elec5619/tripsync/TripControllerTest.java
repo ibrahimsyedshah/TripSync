@@ -14,7 +14,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
+import au.edu.sydney.elec5619.tripsync.model.Trip;
+import au.edu.sydney.elec5619.tripsync.repository.CalendarEventRepository;
+import au.edu.sydney.elec5619.tripsync.repository.TripRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -50,6 +54,9 @@ public class TripControllerTest {
     @Mock private ExpenseService expenseService;
 
     @Mock private CommentService commentService;
+
+    @Mock private TripRepository tripRepository;
+    @Mock private CalendarEventRepository calendarEventRepository;
 
     @InjectMocks
     private TripController tripController; 
@@ -257,6 +264,9 @@ public class TripControllerTest {
     @Test
     void addItinerary_returnsSavedItineraryDTO() {
         long tripId = 100L;
+        Trip mockTrip = new Trip();
+        mockTrip.setTripId(tripId);
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(mockTrip));
         var request = itineraryRequest("Day 1 - Arrival", LocalDateTime.of(2025, 6, 10, 10, 0));
         var saved = itinerary(500L, "Day 1 - Arrival", LocalDateTime.of(2025, 6, 10, 10, 0));
 

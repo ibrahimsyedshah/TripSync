@@ -82,7 +82,7 @@ export default function Trip() {
     if (!confirmed) return;
 
     try {
-      var apiUrl = trip.role === "admin" ? `${BASE_URL}trip/${trip.tripId}` : `${BASE_URL}trip/${trip.tripId}/${user.userId}/delete/member`
+      var apiUrl = trip.role === "admin" ? `${BASE_URL}trip/delete/${trip.tripId}` : `${BASE_URL}trip/${trip.tripId}/${user.userId}/delete/member`
       const res = await fetch(apiUrl, {
         method: "DELETE",
       });

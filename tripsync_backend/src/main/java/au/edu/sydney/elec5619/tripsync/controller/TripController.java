@@ -104,18 +104,18 @@ public class TripController {
             @RequestBody ItineraryRequest request) {
         // Save itinerary
         ItineraryDTO saved = itineraryService.addItinerary(tripId, request);
+        if (saved != null) {
+            // Automatically create matching calendar event
+            Trip trip = tripRepository.findById(tripId)
+                    .orElseThrow(() -> new RuntimeException("Trip not found"));
 
-        // Automatically create matching calendar event
-        Trip trip = tripRepository.findById(tripId)
-                .orElseThrow(() -> new RuntimeException("Trip not found"));
-
-        CalendarEvent event = new CalendarEvent();
-        event.setTitle(saved.getName());
-        event.setStart(saved.getDate());               // LocalDateTime directly
-        event.setEndTime(saved.getDate().plusHours(2));    // optional duration
-        event.setTrip(trip);
-        calendarEventRepository.save(event);
-
+            CalendarEvent event = new CalendarEvent();
+            event.setTitle(saved.getName());
+            event.setStart(saved.getDate());               // LocalDateTime directly
+            event.setEndTime(saved.getDate().plusHours(2));    // optional duration
+            event.setTrip(trip);
+            calendarEventRepository.save(event);
+        }
         return ResponseEntity.ok(saved);
     }
 
