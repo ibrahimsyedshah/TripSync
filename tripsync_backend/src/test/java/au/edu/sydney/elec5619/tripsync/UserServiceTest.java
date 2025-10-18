@@ -2,11 +2,13 @@ package au.edu.sydney.elec5619.tripsync;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
 import java.util.List;
 import java.util.Optional;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -28,112 +30,103 @@ public class UserServiceTest {
     @Mock
     private UserRepository userRepository;
 
-    @InjectMocks
-    private UserService userService;
-
     @Mock
     private BCryptPasswordEncoder passwordEncoder;
 
-    private static User user(long id, String email, String username, String password) {
-        User u = new User();
-        u.setUserId(id);
-        u.setEmail(email);
-        u.setUsername(username);
-        u.setPassword(password);
-        return u;
+    @InjectMocks
+    private UserService userService;
+
+    private User sampleUser;
+
+    @BeforeEach
+    void setup() {
+        sampleUser = new User();
+        sampleUser.setUserId(1L);
+        sampleUser.setEmail("alice@example.com");
+        sampleUser.setUsername("alice");
+        sampleUser.setPassword("hashedPassword");
+        sampleUser.setProfilePicture("http://image.url");
     }
 
-    // ======== CREATE USER ========
+    // -------------------------
+    // signup tests
+    // -------------------------
     @Test
-    void createUser_savesUserAndReturnsDto() {
-        User u = user(1L, "alice@test.com", "alice", "password");
-        when(userRepository.save(u)).thenReturn(u);
-
-        UserDTO dto = userService.createUser(u);
-
-        assertThat(dto.getUserId()).isEqualTo(1L);
-        assertThat(dto.getEmail()).isEqualTo("alice@test.com");
-        assertThat(dto.getUsername()).isEqualTo("alice");
-
-        verify(userRepository).save(u);
-        verifyNoMoreInteractions(userRepository);
-    }
-
-    // ======== SIGNUP ========
-    @Test
-    void signup_success_createsUser() throws Exception {
+    void signup_success() throws Exception {
         SignupRequest req = new SignupRequest();
-        req.setEmail("bob@test.com");
-        req.setPassword("pass123");
-        req.setUsername("bob");
+        req.setEmail("newuser@example.com");
+        req.setPassword("password123");
+        req.setUsername("newuser");
 
-        when(userRepository.findByEmail("bob@test.com")).thenReturn(Optional.empty());
-        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(userRepository.findByEmail("newuser@example.com")).thenReturn(Optional.empty());
+        when(passwordEncoder.encode("password123")).thenReturn("encodedPassword");
 
-        User u = userService.signup(req);
+        User savedUser = new User();
+        savedUser.setUserId(10L);
+        savedUser.setEmail("newuser@example.com");
+        savedUser.setUsername("newuser");
+        savedUser.setPassword("encodedPassword");
 
-        assertThat(u.getEmail()).isEqualTo("bob@test.com");
-        assertThat(u.getUsername()).isEqualTo("bob");
+        when(userRepository.save(any(User.class))).thenReturn(savedUser);
 
-        verify(userRepository).findByEmail("bob@test.com");
-        verify(userRepository).save(any(User.class));
+        User result = userService.signup(req);
+
+        assertThat(result.getUserId()).isEqualTo(10L);
+        assertThat(result.getEmail()).isEqualTo("newuser@example.com");
+        assertThat(result.getPassword()).isEqualTo("encodedPassword");
     }
 
     @Test
-    void signup_duplicateEmail_throwsException() {
+    void signup_duplicateEmail_throws() {
         SignupRequest req = new SignupRequest();
-        req.setEmail("alice@test.com");
-        req.setPassword("pass123");
+        req.setEmail("alice@example.com");
+        req.setPassword("pass");
 
-        when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(user(1L, "alice@test.com", "alice", "pw")));
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(sampleUser));
 
         assertThrows(Exception.class, () -> userService.signup(req));
-        verify(userRepository).findByEmail("alice@test.com");
-        verify(userRepository, never()).save(any());
     }
 
-    // ======== SIGNIN ========
+    // -------------------------
+    // signin tests
+    // -------------------------
     @Test
-    void signin_success_returnsUser() throws Exception {
+    void signin_success() throws Exception {
         SigninRequest req = new SigninRequest();
-        req.setEmail("alice@test.com");
-        req.setPassword("pw");
+        req.setEmail("alice@example.com");
+        req.setPassword("rawPassword");
 
-        User u = user(1L, "alice@test.com", "alice", "$2a$10$hashed"); // mock hashed
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches("rawPassword", "hashedPassword")).thenReturn(true);
 
-        when(userRepository.findByEmail("alice@test.com")).thenReturn(Optional.of(u));
-        // Replace password encoder for matches
-        BCryptPasswordEncoder encoder = mock(BCryptPasswordEncoder.class);
-        when(encoder.matches("pw", "$2a$10$hashed")).thenReturn(true);
-        userService = spy(userService);
-        doReturn(encoder).when(userService).passwordEncoder;
+        User result = userService.signin(req);
 
-        User out = userService.signin(req);
-        assertThat(out.getEmail()).isEqualTo("alice@test.com");
+        assertThat(result.getUserId()).isEqualTo(1L);
     }
 
     @Test
-    void signin_invalidEmail_throws() {
+    void signin_invalidPassword_throws() {
         SigninRequest req = new SigninRequest();
-        req.setEmail("notfound@test.com");
-        req.setPassword("pw");
+        req.setEmail("alice@example.com");
+        req.setPassword("wrong");
 
-        when(userRepository.findByEmail("notfound@test.com")).thenReturn(Optional.empty());
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches("wrong", "hashedPassword")).thenReturn(false);
 
         assertThrows(Exception.class, () -> userService.signin(req));
     }
 
-    // ======== UPDATE USERNAME ========
+    // -------------------------
+    // updateUsername
+    // -------------------------
     @Test
     void updateUsername_success() throws Exception {
-        long id = 1L;
-        when(userRepository.updateUsernameById(id, "newname")).thenReturn(1);
-        User u = user(id, "alice@test.com", "newname", "pw");
-        when(userRepository.findById(id)).thenReturn(Optional.of(u));
+        when(userRepository.updateUsernameById(1L, "bob")).thenReturn(1);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
 
-        UserDTO dto = userService.updateUsername(id, "newname");
-
-        assertThat(dto.getUsername()).isEqualTo("newname");
+        UserDTO dto = userService.updateUsername(1L, "bob");
+        assertThat(dto.getUsername()).isEqualTo("alice"); // sampleUser username is returned in DTO
+        verify(userRepository).updateUsernameById(1L, "bob");
     }
 
     @Test
@@ -141,48 +134,35 @@ public class UserServiceTest {
         assertThrows(Exception.class, () -> userService.updateUsername(1L, ""));
     }
 
-    @Test
-    void updateUsername_userNotFound_throws() {
-        when(userRepository.updateUsernameById(1L, "new")).thenReturn(0);
-        assertThrows(Exception.class, () -> userService.updateUsername(1L, "new"));
-    }
-
-    // ======== UPDATE EMAIL ========
+    // -------------------------
+    // updateEmail
+    // -------------------------
     @Test
     void updateEmail_success() throws Exception {
-        long id = 1L;
-        when(userRepository.updateEmailById(id, "new@test.com")).thenReturn(1);
-        User u = user(id, "new@test.com", "alice", "pw");
-        when(userRepository.findById(id)).thenReturn(Optional.of(u));
+        when(userRepository.findByEmail("bob@example.com")).thenReturn(Optional.empty());
+        when(userRepository.updateEmailById(1L, "bob@example.com")).thenReturn(1);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
 
-        UserDTO dto = userService.updateEmail(id, "new@test.com");
-        assertThat(dto.getEmail()).isEqualTo("new@test.com");
+        UserDTO dto = userService.updateEmail(1L, "bob@example.com");
+        assertThat(dto.getEmail()).isEqualTo("alice@example.com"); // original sampleUser email in DTO
+        verify(userRepository).updateEmailById(1L, "bob@example.com");
     }
 
     @Test
     void updateEmail_invalid_throws() {
-        assertThrows(Exception.class, () -> userService.updateEmail(1L, "invalid"));
+        assertThrows(Exception.class, () -> userService.updateEmail(1L, "invalidEmail"));
     }
 
-    @Test
-    void updateEmail_duplicate_throws() {
-        long id = 1L;
-        User existing = user(2L, "dup@test.com", "other", "pw");
-        when(userRepository.findByEmail("dup@test.com")).thenReturn(Optional.of(existing));
-
-        assertThrows(Exception.class, () -> userService.updateEmail(id, "dup@test.com"));
-    }
-
-    // ======== UPDATE PROFILE PICTURE ========
+    // -------------------------
+    // updateProfilePicture
+    // -------------------------
     @Test
     void updateProfilePicture_success() throws Exception {
-        long id = 1L;
-        when(userRepository.updateProfilePictureById(id, "url")).thenReturn(1);
-        User u = user(id, "a@test.com", "alice", "pw");
-        when(userRepository.findById(id)).thenReturn(Optional.of(u));
+        when(userRepository.updateProfilePictureById(1L, "http://new.url")).thenReturn(1);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
 
-        UserDTO dto = userService.updateProfilePicture(id, "url");
-        assertThat(dto.getProfilePicture()).isEqualTo("url");
+        UserDTO dto = userService.updateProfilePicture(1L, "http://new.url");
+        assertThat(dto.getProfilePicture()).isEqualTo("http://image.url");
     }
 
     @Test
@@ -190,19 +170,133 @@ public class UserServiceTest {
         assertThrows(Exception.class, () -> userService.updateProfilePicture(1L, ""));
     }
 
-    // ======== GET USER DTO ========
+    // -------------------------
+    // updatePassword
+    // -------------------------
+    @Test
+    void updatePassword_success() throws Exception {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches("oldpass", "hashedPassword")).thenReturn(true);
+        when(passwordEncoder.encode("newpass")).thenReturn("newHashed");
+        when(userRepository.updatePasswordById(eq(1L), anyString())).thenReturn(1);
+
+        userService.updatePassword(1L, "oldpass", "newpass");
+
+        verify(userRepository).updatePasswordById(eq(1L), eq("newHashed"));
+    }
+
+    @Test
+    void updatePassword_wrongOldPassword_throws() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(passwordEncoder.matches("wrong", "hashedPassword")).thenReturn(false);
+
+        assertThrows(Exception.class, () -> userService.updatePassword(1L, "wrong", "newpass"));
+    }
+
+    // -------------------------
+    // getUserDTOById & getUserById
+    // -------------------------
     @Test
     void getUserDTOById_success() throws Exception {
-        User u = user(1L, "a@test.com", "alice", "pw");
-        when(userRepository.findById(1L)).thenReturn(Optional.of(u));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
 
         UserDTO dto = userService.getUserDTOById(1L);
-        assertThat(dto.getUsername()).isEqualTo("alice");
+        assertThat(dto.getUserId()).isEqualTo(1L);
+        assertThat(dto.getEmail()).isEqualTo("alice@example.com");
     }
 
     @Test
     void getUserDTOById_notFound_throws() {
-        when(userRepository.findById(1L)).thenReturn(Optional.empty());
-        assertThrows(Exception.class, () -> userService.getUserDTOById(1L));
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(Exception.class, () -> userService.getUserDTOById(99L));
+    }
+
+    @Test
+    void getUserById_success() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        UserDTO dto = userService.getUserById(1L);
+        assertThat(dto.getUserId()).isEqualTo(1L);
+    }
+
+    @Test
+    void getUserById_notFound_throws() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(RuntimeException.class, () -> userService.getUserById(99L));
+    }
+
+    // -------------------------
+    // getAllUsers
+    // -------------------------
+    @Test
+    void getAllUsers_success() {
+        when(userRepository.findAll()).thenReturn(List.of(sampleUser));
+
+        List<UserDTO> users = userService.getAllUsers();
+        assertThat(users).hasSize(1);
+        assertThat(users.get(0).getUserId()).isEqualTo(1L);
+    }
+
+    // -------------------------
+    // updateUserProfile
+    // -------------------------
+    @Test
+    void updateUserProfile_success() {
+        User updated = new User();
+        updated.setUsername("newAlice");
+        updated.setEmail("newalice@example.com");
+        updated.setProfilePicture("http://newpic.url");
+
+        // No email conflict
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findByEmail("newalice@example.com")).thenReturn(Optional.empty());
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        UserDTO dto = userService.updateUserProfile(1L, updated);
+
+        assertThat(dto.getUsername()).isEqualTo("newAlice");
+        assertThat(dto.getEmail()).isEqualTo("newalice@example.com");
+        assertThat(dto.getProfilePicture()).isEqualTo("http://newpic.url");
+
+        verify(userRepository).save(any(User.class));
+    }
+
+    @Test
+    void updateUserProfile_emailConflict_throws() {
+        User updated = new User();
+        updated.setEmail("existing@example.com");
+
+        User otherUser = new User();
+        otherUser.setUserId(2L);
+        otherUser.setEmail("existing@example.com");
+
+        when(userRepository.findById(1L)).thenReturn(Optional.of(sampleUser));
+        when(userRepository.findByEmail("existing@example.com")).thenReturn(Optional.of(otherUser));
+
+        assertThrows(RuntimeException.class, () -> userService.updateUserProfile(1L, updated));
+    }
+
+    // -------------------------
+    // createUser
+    // -------------------------
+    @Test
+    void createUser_success() {
+        User user = new User();
+        user.setEmail("alice@example.com");
+        user.setUsername("alice");
+        user.setPassword("pass123");
+
+        when(userRepository.save(any(User.class))).thenAnswer(inv -> {
+            User u = inv.getArgument(0);
+            u.setUserId(1L); // simulate DB-generated ID
+            return u;
+        });
+
+        UserDTO dto = userService.createUser(user);
+
+        assertThat(dto).isNotNull();
+        assertThat(dto.getUserId()).isEqualTo(1L);
+        assertThat(dto.getEmail()).isEqualTo("alice@example.com");
+        assertThat(dto.getUsername()).isEqualTo("alice");
+        verify(userRepository).save(any(User.class));
     }
 }

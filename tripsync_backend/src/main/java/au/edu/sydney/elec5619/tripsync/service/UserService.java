@@ -21,7 +21,13 @@ public class UserService {
     @Autowired
     private UserRepository userRepository; // Inject UserRepository
 
-    private BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+    private final BCryptPasswordEncoder passwordEncoder;
+
+    @Autowired
+    public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+    }
 
     // Convert all Users to DTOs
     public List<UserDTO> getAllUsers() {
@@ -75,8 +81,8 @@ public class UserService {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new Exception("Invalid email or password"));
 
-        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
-        if (!encoder.matches(request.getPassword(), user.getPassword())) {
+        // BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new Exception("Invalid email or password");
         }
 
@@ -94,7 +100,8 @@ public class UserService {
         }
 
         int updated = userRepository.updateUsernameById(userId, username);
-        if (updated == 0) throw new Exception("User not found");
+        if (updated == 0)
+            throw new Exception("User not found");
 
         return getUserDTOById(userId);
     }
@@ -112,7 +119,8 @@ public class UserService {
         }
 
         int updated = userRepository.updateEmailById(userId, email);
-        if (updated == 0) throw new Exception("User not found");
+        if (updated == 0)
+            throw new Exception("User not found");
 
         return getUserDTOById(userId);
     }
@@ -124,7 +132,8 @@ public class UserService {
         }
 
         int updated = userRepository.updateProfilePictureById(userId, profilePicture);
-        if (updated == 0) throw new Exception("User not found");
+        if (updated == 0)
+            throw new Exception("User not found");
 
         return getUserDTOById(userId);
     }
@@ -140,7 +149,8 @@ public class UserService {
 
         String encodedNewPassword = passwordEncoder.encode(newPassword);
         int updated = userRepository.updatePasswordById(userId, encodedNewPassword);
-        if (updated == 0) throw new Exception("Failed to update password");
+        if (updated == 0)
+            throw new Exception("Failed to update password");
     }
 
     // -------------------------------------------------------
@@ -157,7 +167,7 @@ public class UserService {
                 user.getProfilePicture());
     }
 
-     // Fetch user by ID
+    // Fetch user by ID
     public UserDTO getUserById(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
@@ -198,5 +208,9 @@ public class UserService {
                 savedUser.getEmail(),
                 savedUser.getUsername(),
                 savedUser.getProfilePicture());
+    }
+
+    protected boolean passwordEncoderMatches(String raw, String encoded) {
+        return passwordEncoder.matches(raw, encoded);
     }
 }
