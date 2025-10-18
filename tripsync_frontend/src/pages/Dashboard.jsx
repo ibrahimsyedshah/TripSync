@@ -11,7 +11,7 @@ const BASE_URL = "http://localhost:8081/api/"
 export default function Dashboard() {
   const { user } = useAuth();
   const [trips, setTrips] = useState([]);
-  const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "" });
+  const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "" , date: ""});
   const navigate = useNavigate();
 
   const fetchTrips = async () => {
@@ -40,6 +40,7 @@ export default function Dashboard() {
     const trip = {
       title: newTrip.title,
       imageUrl: newTrip.imageUrl,
+      date: newTrip.date,
       userId: user.userId
     };
 
@@ -50,11 +51,10 @@ export default function Dashboard() {
         body: JSON.stringify(trip)});
 
       if (response.ok) {
-        const data = await response.json()
-        console.log(data)
-        trip.tripId = data.tripId
-        setTrips([...trips, trip]);
-        setNewTrip({ title: "", imageUrl: "" });
+        const savedTrip = await response.json();
+        console.log(savedTrip);
+        setTrips([...trips, savedTrip]);
+        setNewTrip({ title: "", imageUrl: "", date: "" });
       } else {
         alert("Something went wrong with the request");
       }
