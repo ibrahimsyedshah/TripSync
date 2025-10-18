@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import au.edu.sydney.elec5619.tripsync.DTO.TripDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.TripMemberDTO;
+import au.edu.sydney.elec5619.tripsync.DTO.TripMemberRequest;
 import au.edu.sydney.elec5619.tripsync.DTO.TripRequest;
 import au.edu.sydney.elec5619.tripsync.DTO.ItineraryDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.ItineraryRequest;
@@ -75,6 +76,20 @@ public class TripController {
         return ResponseEntity.ok(members);
     }
 
+    // Add new members to trip
+    @PostMapping("/{tripId}/add/members")
+    public ResponseEntity<Void> addMembers(@PathVariable Long tripId, @RequestBody TripMemberRequest request) {
+        service.addMember(tripId, request.getEmails());
+        return ResponseEntity.noContent().build();
+    }
+
+    // Allow member to leave a trip
+    @DeleteMapping("/{tripId}/{userId}/delete/member")
+    public ResponseEntity<Void> removeMember(@PathVariable Long tripId, @PathVariable Long userId) {
+        service.removeMember(userId, tripId);
+        return ResponseEntity.noContent().build();
+    }
+
     // Endpoint to get all itineraries of a trip
     @GetMapping("/{tripId}/itineraries")
     public ResponseEntity<List<ItineraryDTO>> getItineraries(@PathVariable Long tripId) {
@@ -82,7 +97,7 @@ public class TripController {
         return ResponseEntity.ok(activities);
     }
 
-    // ✅ Endpoint to add a new itinerary and automatically create a calendar event
+    // Endpoint to add a new itinerary and automatically create a calendar event
     @PostMapping("/{tripId}/itineraries")
     public ResponseEntity<ItineraryDTO> addItinerary(
             @PathVariable Long tripId,
