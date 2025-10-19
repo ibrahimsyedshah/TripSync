@@ -105,3 +105,6 @@ Open two terminals, one for backend and one for frontend
   * Password: elec5619lab3group11
 * Save and connect. Database and tables will be visible under `postgres/schemas/public/tables`
 * E.g. query: `select * from public.users`
+
+## Running tests
+Run `./gradlew clean test jacocoTestReport` in `tripsync_backend`. Test coverage report will be in `tripsync_backend\build\jacocoHtml\index.html`, and test report will be in `tripsync_backend\build\reports\tests\test\index.html`.
