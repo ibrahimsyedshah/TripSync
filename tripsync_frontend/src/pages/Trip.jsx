@@ -64,6 +64,7 @@ export default function Trip() {
         const expensesResponse = await fetch(`${BASE_URL}trip/${trip.tripId}/expenses`);
         if (expensesResponse.ok) {
           const expensesData = await expensesResponse.json();
+          console.log("Fetched expenses:", expensesData);
           setExpenses(expensesData);
         }
       } catch (err) {
@@ -293,7 +294,11 @@ export default function Trip() {
                 role="tabpanel"
                 aria-labelledby="expenses-tab"
               >
-                <Expenses expenses={expenses} />
+                <Expenses
+                    expenses={expenses}
+                    tripId={trip?.tripId}
+                    setExpenses={setExpenses}
+                />
               </div>
               <div
                 className="tab-pane fade"

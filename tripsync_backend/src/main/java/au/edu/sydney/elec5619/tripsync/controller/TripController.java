@@ -3,6 +3,7 @@ package au.edu.sydney.elec5619.tripsync.controller;
 import java.util.List;
 
 import au.edu.sydney.elec5619.tripsync.model.CalendarEvent;
+import au.edu.sydney.elec5619.tripsync.model.Expense;
 import au.edu.sydney.elec5619.tripsync.model.Itinerary;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
 import au.edu.sydney.elec5619.tripsync.repository.CalendarEventRepository;
@@ -131,6 +132,17 @@ public class TripController {
     public ResponseEntity<ExpenseDTO> addExpense(@PathVariable Long tripId, @RequestBody ExpenseRequest request) {
         ExpenseDTO saved = expenseService.addExpense(tripId, request);
         return ResponseEntity.ok(saved);
+    }
+
+    // Endpoint to delete an expense
+    @DeleteMapping("/{tripId}/expenses/{expenseId}")
+    public ResponseEntity<Void> deleteExpense(@PathVariable Long expenseId) {
+        Expense expense = expenseService.findById(expenseId)
+                .orElseThrow(() -> new RuntimeException("Expense not found"));
+        // Delete expense itself
+        expenseService.deleteExpense(expenseId);
+
+        return ResponseEntity.noContent().build();
     }
 
     // Endpoint to get all comments

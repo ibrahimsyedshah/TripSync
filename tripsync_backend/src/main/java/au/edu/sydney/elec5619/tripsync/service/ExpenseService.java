@@ -1,5 +1,6 @@
 package au.edu.sydney.elec5619.tripsync.service;
 
+import au.edu.sydney.elec5619.tripsync.model.Itinerary;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -9,8 +10,10 @@ import au.edu.sydney.elec5619.tripsync.model.Expense;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
 import au.edu.sydney.elec5619.tripsync.repository.ExpenseRepository;
 import au.edu.sydney.elec5619.tripsync.repository.TripRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -47,5 +50,14 @@ public class ExpenseService {
 
         Expense saved = expenseRepository.save(expense);
         return new ExpenseDTO(saved.getExpenseId(), saved.getName(), saved.getAmount(), saved.getIsPaid());
+    }
+
+    public Optional<Expense> findById(Long expenseId) {
+        return expenseRepository.findById(expenseId);
+    }
+
+    @Transactional
+    public void deleteExpense(Long expenseId) {
+        expenseRepository.deleteById(expenseId);
     }
 }
