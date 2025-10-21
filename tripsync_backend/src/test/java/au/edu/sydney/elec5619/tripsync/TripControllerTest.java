@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import au.edu.sydney.elec5619.tripsync.DTO.*;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
 import au.edu.sydney.elec5619.tripsync.repository.CalendarEventRepository;
 import au.edu.sydney.elec5619.tripsync.repository.TripRepository;
@@ -29,15 +30,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-import au.edu.sydney.elec5619.tripsync.DTO.CommentDTO;
-import au.edu.sydney.elec5619.tripsync.DTO.CommentRequest;
-import au.edu.sydney.elec5619.tripsync.DTO.ExpenseDTO;
-import au.edu.sydney.elec5619.tripsync.DTO.ExpenseRequest;
-import au.edu.sydney.elec5619.tripsync.DTO.ItineraryDTO;
-import au.edu.sydney.elec5619.tripsync.DTO.ItineraryRequest;
-import au.edu.sydney.elec5619.tripsync.DTO.TripDTO;
-import au.edu.sydney.elec5619.tripsync.DTO.TripMemberDTO;
-import au.edu.sydney.elec5619.tripsync.DTO.TripRequest;
 import au.edu.sydney.elec5619.tripsync.controller.TripController;
 import au.edu.sydney.elec5619.tripsync.service.CommentService;
 import au.edu.sydney.elec5619.tripsync.service.ExpenseService;
@@ -77,8 +69,8 @@ public class TripControllerTest {
         return new ItineraryDTO(id, name, date);
     }
 
-    private ExpenseDTO expense(Long id, String name, Double amount, boolean isPaid) {
-        return new ExpenseDTO(id, name, amount, isPaid);
+    private ExpenseDTO expense(Long id, String name, Double amount, Long paidById, List<ExpenseSplitDTO> expenseSplits) {
+        return new ExpenseDTO(id, name, amount, paidById, expenseSplits);
     }
 
     private ItineraryRequest itineraryRequest(String name, LocalDateTime date) {
@@ -88,11 +80,10 @@ public class TripControllerTest {
         return r;
     }
 
-    private ExpenseRequest expenseRequest(String name, Double amount, boolean paid) {
+    private ExpenseRequest expenseRequest(String name, Double amount) {
         ExpenseRequest req = new ExpenseRequest();
         req.setName(name);
         req.setAmount(amount);
-        req.setIsPaid(paid);
         return req;
     }
 
@@ -300,8 +291,11 @@ public class TripControllerTest {
     @Test
     void getExpenses_returnsListStatus200() {
         long tripId = 1L;
-        var e1 = expense(10L, "Hotel", 250.0, true);
-        var e2 = expense(11L, "Taxi", 60.5, false);
+        ExpenseSplitDTO split1 = new ExpenseSplitDTO(101L, 150.0);
+        ExpenseSplitDTO split2 = new ExpenseSplitDTO(102L, 100.0);
+        ExpenseSplitDTO split3 = new ExpenseSplitDTO(103L, 60.5);
+        var e1 = new ExpenseDTO(10L, "Hotel", 250.0, 100L, List.of(split1, split2));
+        var e2 = new ExpenseDTO(11L, "Taxi", 60.5, 101L, List.of(split3));
 
         when(expenseService.getExpenses(tripId)).thenReturn(List.of(e1, e2));
 
@@ -310,7 +304,10 @@ public class TripControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(2, response.getBody().size());
         assertEquals("Hotel", response.getBody().get(0).getName());
-        assertTrue(response.getBody().get(0).getIsPaid());
+        assertEquals(100L, response.getBody().get(0).getPaidByUserId());
+        assertEquals(2, response.getBody().get(0).getExpenseSplits().size());
+        assertEquals(150.0, response.getBody().get(0).getExpenseSplits().get(0).getAmount());
+        assertEquals(101L, response.getBody().get(1).getPaidByUserId());
         verify(expenseService).getExpenses(tripId);
     }
 
@@ -331,8 +328,14 @@ public class TripControllerTest {
     @Test
     void addExpense_returnsSavedDTOWithStatus200() {
         long tripId = 100L;
-        var request = expenseRequest("Hotel", 250.0, true);
-        var saved   = expense(501L, "Hotel", 250.0, true);
+        ExpenseSplitDTO split1 = new ExpenseSplitDTO(1L, 150.0);
+        ExpenseSplitDTO split2 = new ExpenseSplitDTO(2L, 100.0);
+        var request = new ExpenseRequest();
+        request.setName("Hotel");
+        request.setAmount(250.0);
+        request.setPaidByUserId(3L);
+        request.setExpenseSplits(List.of(split1, split2));
+        var saved   = expense(501L, "Hotel", 250.0, 3L, List.of(split1, split2));
 
         when(expenseService.addExpense(tripId, request)).thenReturn(saved);
 
@@ -343,7 +346,8 @@ public class TripControllerTest {
         assertEquals(501L, resp.getBody().getExpenseId());
         assertEquals("Hotel", resp.getBody().getName());
         assertEquals(250.0, resp.getBody().getAmount());
-        assertTrue(resp.getBody().getIsPaid());
+        assertEquals(3L, resp.getBody().getPaidByUserId());
+        assertEquals(2, resp.getBody().getExpenseSplits().size());
         verify(expenseService).addExpense(tripId, request);
     }
 
@@ -351,7 +355,7 @@ public class TripControllerTest {
     @Test
     void addExpense_allowsNullBody() {
         long tripId = 100L;
-        var request = expenseRequest("Taxi", 60.5, false);
+        var request = expenseRequest("Taxi", 60.5);
         when(expenseService.addExpense(tripId, request)).thenReturn(null);
 
         ResponseEntity<ExpenseDTO> resp = tripController.addExpense(tripId, request);

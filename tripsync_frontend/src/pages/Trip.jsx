@@ -38,7 +38,12 @@ export default function Trip() {
   const [calendarRefreshTrigger, setCalendarRefreshTrigger] = useState(0);
 
   const [expenses, setExpenses] = useState([]);
-  const [newExpense, setNewExpense] = useState({name: "", amount: "", isPaid: false});
+  const [newExpense, setNewExpense] = useState({
+    name: "",
+    amount: "",
+    paidByUserId: null,
+    expenseSplits: tripMembers.map(m => ({userId: m.userId, amount : 0}))
+  });
 
   // Fetch trip members and activities for current trip
   useEffect(() => {
@@ -51,6 +56,7 @@ export default function Trip() {
         if (membersResponse.ok) {
           const membersData = await membersResponse.json();
           setTripMembers(membersData);
+          console.log("Trip members fetched:", membersData);
         }
 
         // Fetch activities
@@ -74,7 +80,16 @@ export default function Trip() {
 
     fetchTripData();
   }, [trip]);
-  
+
+  useEffect(() => {
+    if (tripMembers.length > 0) {
+      setNewExpense(prev => ({
+        ...prev,
+        paidByUserId: prev.paidByUserId || tripMembers[0].userId, // default to first member
+        expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0 }))
+      }));
+    }
+  }, [tripMembers]);
 
   const deleteTrip = async () => {
     if (!trip) return;
@@ -144,9 +159,10 @@ export default function Trip() {
     const expense = {
       name: newExpense.name,
       amount: parseFloat(newExpense.amount),
-      isPaid: newExpense.isPaid
+      paidByUserId: newExpense.paidByUserId,
+      expenseSplits: newExpense.expenseSplits
     };
-
+    console.log("Sending expense to backend:", expense);
     try {
       const res = await fetch(`${BASE_URL}trip/${trip.tripId}/expenses`, {
         method: "POST",
@@ -157,7 +173,8 @@ export default function Trip() {
       if (res.ok) {
         const savedExpense = await res.json();
         setExpenses([...expenses, savedExpense]);
-        setNewExpense({ name: "", amount: "", isPaid: false });
+        setNewExpense({ name: "", amount: "", paidByUserId: null,
+          expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0 }))});
 
         const el = document.getElementById("addExpenseModal");
         const bsModal = Modal.getInstance(el) || new Modal(el);
@@ -298,6 +315,7 @@ export default function Trip() {
                     expenses={expenses}
                     tripId={trip?.tripId}
                     setExpenses={setExpenses}
+                    tripMembers={tripMembers}
                 />
               </div>
               <div
@@ -370,67 +388,106 @@ export default function Trip() {
         </div>
 
         {/* Add Expense Modal */}
-        <div
-            className="modal fade"
-            id="addExpenseModal"
-            tabIndex="-1"
-            aria-hidden="true"
-        >
-          <div className="modal-dialog">
-            <div className="modal-content">
-              <form onSubmit={handleAddExpense}>
-                <div className="modal-header">
-                  <h5 className="modal-title">Add New Expense</h5>
-                  <button
-                      type="button"
-                      className="btn-close"
-                      data-bs-dismiss="modal"
-                      aria-label="Close"
-                  ></button>
+      <div
+          className="modal fade"
+          id="addExpenseModal"
+          tabIndex="-1"
+          aria-hidden="true"
+      >
+        <div className="modal-dialog">
+          <div className="modal-content">
+            <form onSubmit={handleAddExpense}>
+              <div className="modal-header">
+                <h5 className="modal-title">Add New Expense</h5>
+                <button
+                    type="button"
+                    className="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"
+                ></button>
+              </div>
+
+              <div className="modal-body">
+                {/* Expense Name */}
+                <div className="mb-3">
+                  <TextInput
+                      type="text"
+                      label="Expense Name"
+                      value={newExpense.name ?? ""}
+                      placeholder="Enter name"
+                      onChange={setField(setNewExpense)("name")}
+                  />
                 </div>
 
-                <div className="modal-body">
-                  <div className="mb-3">
-                    <TextInput
-                        type="text"
-                        label="Expense Name"
-                        value={newExpense.name ?? ""}
-                        placeholder="Enter name"
-                        onChange={setField(setNewExpense)("name")} />
-                  </div>
-
-                  <div className="mb-3">
-                    <TextInput
-                        type="number"
-                        label="Expense Amount"
-                        value={newExpense.amount ?? ""}
-                        placeholder="Enter amount"
-                        onChange={setField(setNewExpense)("amount")}
-                    />
-                  </div>
-
-                  <div className="form-check mb-3">
-                    <input
-                        className="form-check-input"
-                        type="checkbox"
-                        id="paidCheckbox"
-                        checked={newExpense.isPaid}
-                        onChange={(e) => setField(setNewExpense)("isPaid")(e.target.checked)}
-                    />
-                    <label className="form-check-label" htmlFor="paidCheckbox">
-                      Paid
-                    </label>
-                  </div>
-
+                {/* Expense Amount */}
+                <div className="mb-3">
+                  <TextInput
+                      type="number"
+                      label="Expense Amount"
+                      value={newExpense.amount ?? ""}
+                      placeholder="Enter amount"
+                      onChange={setField(setNewExpense)("amount")}
+                  />
                 </div>
-                <div className="modal-footer">
-                  <button type="submit" className="btn-primary" data-bs-dismiss="modal">Add Expense</button>
-                  <button type="button" className="btn-secondary" data-bs-dismiss="modal"> Cancel</button>
+
+                {/* Paid By Selector */}
+                <div className="mb-3">
+                  <label className="form-label">Paid By</label>
+                  <select
+                      className="form-select"
+                      value={newExpense.paidByUserId ?? ""}
+                      onChange={(e) =>
+                          setNewExpense(prev => ({ ...prev, paidByUserId: parseInt(e.target.value) }))
+                      }
+                      disabled={tripMembers.length === 0}
+                  >
+                    <option value="">Select a member</option>
+                    {tripMembers.map(member => (
+                        <option key={member.userId} value={member.userId}>
+                          {member.username}
+                        </option>
+                    ))}
+                  </select>
                 </div>
-              </form>
-            </div>
+
+                {/* Expense Splits */}
+                <div className="mb-3">
+                  <label className="form-label">Expense Splits</label>
+                  {tripMembers.map((member, index) => (
+                      <div key={member.userId} className="d-flex align-items-center mb-1">
+                        <span className="me-2">{member.username}:</span>
+                        <input
+                            type="number"
+                            min="0"
+                            className="form-control"
+                            style={{ width: "100px" }}
+                            value={newExpense.expenseSplits?.[index]?.amount || 0}
+                            onChange={(e) => {
+                              const value = parseFloat(e.target.value) || 0;
+                              setNewExpense(prev => {
+                                const updatedSplits = prev.expenseSplits ? [...prev.expenseSplits] : [];
+                                updatedSplits[index] = { ...updatedSplits[index], userId: member.userId, amount: value };
+                                return { ...prev, expenseSplits: updatedSplits };
+                              });
+                            }}
+                        />
+                      </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="modal-footer">
+                <button type="submit" className="btn-primary" data-bs-dismiss="modal">
+                  Add Expense
+                </button>
+                <button type="button" className="btn-secondary" data-bs-dismiss="modal">
+                  Cancel
+                </button>
+              </div>
+            </form>
           </div>
         </div>
+      </div>
 
     </>
   )
