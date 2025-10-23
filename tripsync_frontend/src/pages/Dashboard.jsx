@@ -11,7 +11,11 @@ const BASE_URL = "http://localhost:8081/api/";
 export default function Dashboard() {
   const { user } = useAuth();
   const [trips, setTrips] = useState([]);
+<<<<<<< HEAD
   const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "" , date: ""});
+=======
+  const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "", date: "" });
+>>>>>>> origin
   const navigate = useNavigate();
 
   const fetchTrips = async () => {
@@ -43,6 +47,7 @@ export default function Dashboard() {
         newTrip.imageUrl && newTrip.imageUrl.trim() !== ""
           ? newTrip.imageUrl.trim()
           : "https://t4.ftcdn.net/jpg/02/47/57/21/360_F_247572130_spoD8QDVMaOJc6oUqOpuHBkfZ1dRkAaT.jpg",
+      date: newTrip.date || null,
       userId: user.userId,
     };
 
