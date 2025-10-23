@@ -11,11 +11,7 @@ const BASE_URL = "http://localhost:8081/api/";
 export default function Dashboard() {
   const { user } = useAuth();
   const [trips, setTrips] = useState([]);
-<<<<<<< HEAD
-  const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "" , date: ""});
-=======
   const [newTrip, setNewTrip] = useState({ title: "", imageUrl: "", date: "" });
->>>>>>> origin
   const navigate = useNavigate();
 
   const fetchTrips = async () => {
