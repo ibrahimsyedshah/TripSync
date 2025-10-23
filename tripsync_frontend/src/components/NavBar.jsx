@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { HashLink } from 'react-router-hash-link';
 import "../styles/NavBar.css";
 
 export default function Navbar() {
@@ -28,10 +29,16 @@ export default function Navbar() {
     navigate("/")
   }
 
+  const scrollToCenter = (el) => {
+    const y = el.getBoundingClientRect().top + window.scrollY;
+    const yOffset = window.innerHeight / 3 - el.offsetHeight / 2;
+    window.scrollTo({ top: y - yOffset, behavior: 'smooth' });
+  };
+
   return (
   <nav className={`navbar navbar-expand-lg ${isHome ? 'navbar-dark' : 'navbar-light'} bg-transparent fixed-top app-navbar ${isHome ? 'home-white' : ''}`}>
       <div className="container-fluid">
-  {isAuthenticated ? (<Link className="navbar-brand" to="/">🌏TripSync</Link>) : ((<Link className="navbar-brand" to="/" style={{ color: "#ffffff" }}>🌏TripSync</Link>))}
+      {isAuthenticated ? (<Link className="navbar-brand" to="/">🌏TripSync</Link>) : ((<Link className="navbar-brand" to="/" style={{ color: "#ffffff" }}>🌏TripSync</Link>))}
         {/* Toggler for mobile (controlled by React to ensure toggle closes when clicked) */}
         <button
           className="navbar-toggler"
@@ -65,7 +72,7 @@ export default function Navbar() {
             ) : (
               <>
                 <li className="nav-item">
-                  <Link className="nav-link" to="/features" style={{ color: "#ffffff" }} onClick={() => setIsOpen(false)}>Features</Link>
+                  <HashLink className="nav-link" smooth to="/#features" scroll={scrollToCenter} style={{ color: "#ffffff" }} onClick={() => setIsOpen(false)}>Features</HashLink>
                 </li>
                 <li className="nav-item">
                   <Link className="nav-link" to="/signin" style={{ color: "#ffffff" }} onClick={() => setIsOpen(false)}>Sign In</Link>

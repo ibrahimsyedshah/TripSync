@@ -46,8 +46,8 @@ export default function Home() {
           {/* Right column: text */}
           <div
             className="col-md-6 d-flex flex-column justify-content-center align-items-start p-5"
-            style={{ backgroundColor: "#34a9ff", color: "black", minHeight: "100%" }}>
-            <h2 className="mb-4 fw-bold">Features</h2>
+            style={{ backgroundColor: "#34a9ff", color: "black", minHeight: "100%"}}>
+            <h2 className="mb-4 fw-bold" id="features">Features</h2>
 
             <p className="d-flex align-items-center mb-3">
               <img src={images("./editnote.png")} alt="Edit icon" width="24" height="24" className="me-2" />
