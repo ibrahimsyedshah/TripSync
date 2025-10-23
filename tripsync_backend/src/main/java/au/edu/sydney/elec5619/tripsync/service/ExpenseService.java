@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.Iterator;
 
 @Service
 public class ExpenseService {
@@ -92,5 +93,64 @@ public class ExpenseService {
     @Transactional
     public void deleteExpense(Long expenseId) {
         expenseRepository.deleteById(expenseId);
+    }
+
+    @Transactional
+    public ExpenseDTO updateExpense(Long tripId, Long expenseId, ExpenseRequest request) {
+        // ensure trip exists
+        Trip trip = tripRepository.findById(tripId)
+                .orElseThrow(() -> new RuntimeException("Trip not found"));
+
+        // load expense
+        Expense expense = expenseRepository.findById(expenseId)
+                .orElseThrow(() -> new RuntimeException("Expense not found"));
+
+        // ensure expense belongs to the requested trip
+        if (expense.getTrip() == null || !expense.getTrip().getTripId().equals(tripId)) {
+            throw new RuntimeException("Expense does not belong to trip");
+        }
+
+        // update basic fields
+        expense.setName(request.getName());
+        expense.setAmount(request.getAmount());
+
+        // update payer (may be null)
+        if (request.getPaidByUserId() != null) {
+            User paidBy = userRepository.findById(request.getPaidByUserId())
+                    .orElseThrow(() -> new RuntimeException("Paid by user not found"));
+            expense.setPaidBy(paidBy);
+        } else {
+            expense.setPaidBy(null);
+        }
+
+        
+        for (Iterator<ExpenseSplit> it = expense.getExpenseSplits().iterator(); it.hasNext();) {
+            ExpenseSplit oldSplit = it.next();
+            it.remove();       
+            oldSplit.setExpense(null); 
+        }
+
+        for (ExpenseSplitDTO splitDTO : request.getExpenseSplits()) {
+            User user = userRepository.findById(splitDTO.getUserId())
+                    .orElseThrow(() -> new RuntimeException("User not found for share: " + splitDTO.getUserId()));
+            ExpenseSplit split = new ExpenseSplit();
+            split.setUser(user);
+            split.setAmount(splitDTO.getAmount());
+            split.setIncluded(splitDTO.getIncluded());
+            split.setExpense(expense);
+            expense.getExpenseSplits().add(split);
+        }
+
+        Expense saved = expenseRepository.save(expense);
+
+        return new ExpenseDTO(
+                saved.getExpenseId(),
+                saved.getName(),
+                saved.getAmount(),
+                saved.getPaidBy() != null ? saved.getPaidBy().getUserId() : null,
+                saved.getExpenseSplits().stream()
+                        .map(s -> new ExpenseSplitDTO(s.getUser().getUserId(), s.getAmount(), s.getIncluded()))
+                        .collect(Collectors.toList())
+        );
     }
 }

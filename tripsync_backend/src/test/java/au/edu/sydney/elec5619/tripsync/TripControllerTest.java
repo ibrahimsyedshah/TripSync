@@ -365,6 +365,31 @@ public class TripControllerTest {
         verify(expenseService).addExpense(tripId, request);
     }
 
+    // ExpenseRequest default values are null or empty
+    @Test
+    void expenseRequest_defaultsAreNullOrEmpty() {
+        ExpenseRequest req = new ExpenseRequest();
+        assertNull(req.getName());
+        assertNull(req.getAmount());
+        assertNull(req.getPaidByUserId());
+        assertNull(req.getExpenseSplits());
+    }
+
+    // ExpenseSplitDTO getters and setters
+    @Test
+    void expenseSplitDTO() {
+        ExpenseSplitDTO split = new ExpenseSplitDTO(10L, 99.9, false);
+        assertEquals(10L, split.getUserId());
+        assertEquals(99.9, split.getAmount());
+        assertEquals(false, split.getIncluded());
+        split.setUserId(15L);
+        split.setAmount(55.5);
+        split.setIncluded(true);
+        assertEquals(15L, split.getUserId());
+        assertEquals(55.5, split.getAmount());
+        assertEquals(true, split.getIncluded());
+    }
+
     // ======= COMMENT =======
 
     // Get comments with status 200

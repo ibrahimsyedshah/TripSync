@@ -39,13 +39,15 @@ export default function Trip() {
 
   // Expenses state
   const [expenses, setExpenses] = useState([]);
+  // editing state: when non-null we are editing that expense id
+  const [editingExpenseId, setEditingExpenseId] = useState(null);
+
   const [newExpense, setNewExpense] = useState({
     name: "",
     amount: "",
     paidByUserId: "",
     // "custom" = manual per-member inputs, "equally" = computed equal split across included members
     splitMode: "custom",
-    // each split includes included flag (checked) and amount
     expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
   });
 
@@ -87,7 +89,7 @@ export default function Trip() {
       }
     }
 
-    // sum check only when amount is a valid number: sum included splits
+    // sum check only when amount is a valid number
     if (!isNaN(amount)) {
       const sum = splits.reduce((acc, s) => acc + ((s.included ? parseFloat(s?.amount || 0) : 0)), 0);
       if (Math.abs(sum - amount) > 0.01) errs.splitsSum = "Splits must sum to the total amount";
@@ -136,18 +138,16 @@ export default function Trip() {
     fetchTripData();
   }, [trip]);
 
-  // helper: compute equal splits (distribute cents to avoid rounding gap)
+  // Helper to compute equal splits
   const computeEqualSplits = (amount, splits) => {
     const totalCents = Math.round((Number(amount) || 0) * 100);
     const included = (splits || []).filter(s => s.included);
     const count = included.length;
     if (count === 0) {
-      // keep original structure but amounts 0
       return (splits || []).map(s => ({ ...s, amount: 0 }));
     }
     const base = Math.floor(totalCents / count);
     let remainder = totalCents - base * count;
-    // build new splits preserving order and userId/included
     return (splits || []).map(s => {
       if (!s.included) return { ...s, amount: 0 };
       const cents = base + (remainder > 0 ? 1 : 0);
@@ -156,7 +156,7 @@ export default function Trip() {
     });
   };
 
-  // When amount, splitMode, tripMembers or included flags change and mode is "equally",
+  // When amount, splitMode or tripMembers change and mode is "equally",
   // recompute the per-member split amounts automatically.
   useEffect(() => {
     if (newExpense.splitMode !== "equally") return;
@@ -167,10 +167,15 @@ export default function Trip() {
         return { userId: m.userId, amount: found ? found.amount : 0, included: found ? !!found.included : true };
       });
       const updatedSplits = computeEqualSplits(prev.amount, aligned);
+      // avoid setting state if nothing changed (prevents loop)
+      const same = aligned.length === updatedSplits.length &&
+        aligned.every((a, i) => Number(a.amount || 0) === Number(updatedSplits[i].amount || 0) && a.included === updatedSplits[i].included);
+      if (same) return prev;
       return { ...prev, expenseSplits: updatedSplits };
     });
-  }, [newExpense.amount, newExpense.splitMode, tripMembers, newExpense.expenseSplits]);
+  }, [newExpense.amount, newExpense.splitMode, tripMembers]);
 
+  // When tripMembers change, ensure newExpense.expenseSplits is aligned with members
   useEffect(() => {
     if (tripMembers.length > 0) {
       setNewExpense(prev => {
@@ -188,6 +193,7 @@ export default function Trip() {
     }
   }, [tripMembers]);
 
+  // Delete trip or leave as member
   const deleteTrip = async () => {
     if (!trip) return;
     var alertText = trip.role === "admin" ? "Are you sure you want to delete this trip? This action cannot be undone." : "Are you sure you want to leave this trip?"
@@ -213,7 +219,7 @@ export default function Trip() {
     }
   };
 
-
+  // Handle adding new activity
   const handleAddActivities = async (e) => {
     e.preventDefault();
     if (!trip) return;
@@ -249,6 +255,36 @@ export default function Trip() {
     }
   };
 
+  useEffect(() => {
+    const modalEl = document.getElementById("addExpenseModal");
+    if (!modalEl) return;
+
+    const handleHidden = () => {
+      // Remove any lingering backdrops
+      document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+      document.body.classList.remove('modal-open');
+      document.body.style.removeProperty('overflow');
+      document.body.style.removeProperty('padding-right');
+
+      // Reset form to ensure it's clean for next open
+      setNewExpense({
+        name: "",
+        amount: "",
+        paidByUserId: "",
+        splitMode: "custom",
+        expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
+      });
+      setEditingExpenseId(null);
+    };
+
+    modalEl.addEventListener('hidden.bs.modal', handleHidden);
+
+    return () => {
+      modalEl.removeEventListener('hidden.bs.modal', handleHidden);
+    };
+  }, [tripMembers]);
+
+  // Handle adding new expense
   const handleAddExpense = async (e) => {
     e.preventDefault();
     if (!trip) return;
@@ -261,50 +297,58 @@ export default function Trip() {
       name: (newExpense.name ?? "").toString().trim(),
       amount: parseFloat(newExpense.amount),
       paidByUserId: newExpense.paidByUserId === "" ? null : Number(newExpense.paidByUserId),
-      // include the 'included' flag so details can show excluded members
       expenseSplits: (newExpense.expenseSplits || []).map(s => ({ userId: s.userId, amount: Number(s.amount) || 0, included: !!s.included }))
     };
 
     try {
-      const res = await fetch(`${BASE_URL}trip/${trip.tripId}/expenses`, {
-        method: "POST",
+      const method = editingExpenseId ? "PUT" : "POST";
+      const url = editingExpenseId
+          ? `${BASE_URL}trip/${trip.tripId}/expenses/${editingExpenseId}`
+          : `${BASE_URL}trip/${trip.tripId}/expenses`;
+
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(expense),
       });
 
-      if (res.ok) {
-        const savedExpense = await res.json();
-        setExpenses((prev) => [...prev, savedExpense]);
-
-        // clear form and close modal (cleanup/backdrop code retained)
-        setNewExpense({
-          name: "",
-          amount: "",
-          paidByUserId: "",
-          expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0 }))
-        });
-
-        const el = document.getElementById("addExpenseModal");
-        if (el) {
-          const bsModal =
-            (Modal.getOrCreateInstance && Modal.getOrCreateInstance(el)) ||
-            Modal.getInstance(el) ||
-            new Modal(el);
-          try { bsModal.hide(); } catch (err) { console.warn(err); }
-          setTimeout(() => {
-            // dispose + cleanup if needed
-            try { const inst = Modal.getInstance ? Modal.getInstance(el) : null; if (inst?.dispose) inst.dispose(); } catch(e) {}
-            if (document.querySelectorAll(".modal.show").length === 0) {
-              document.querySelectorAll(".modal-backdrop").forEach(b => b.remove());
-              document.body.classList.remove("modal-open");
-            }
-          }, 300);
-        }
-      } else {
-        // server returned non-OK: show a generic alert or extract server message
-        const data = await res.json().catch(() => ({}));
-        alert(data.message || "Failed to save expense");
+      if (!res.ok) {
+        const text = await res.text().catch(() => null);
+        console.error("Add/update expense failed:", res.status, text);
+        console.debug("Expense payload sent:", expense);
+        alert(text || `Failed to save expense (status ${res.status})`);
+        return;
       }
+
+      const savedExpenseRaw = await res.json();
+      const savedExpense = {
+        ...savedExpenseRaw,
+        expenseSplits: (savedExpenseRaw.expenseSplits || []).map(s => ({ userId: Number(s.userId), amount: Number(s.amount) || 0, included: !!s.included }))
+      };
+
+      if (editingExpenseId) {
+        setExpenses(prev => prev.map(ex => (Number(ex.expenseId) === Number(editingExpenseId) ? savedExpense : ex)));
+      } else {
+        setExpenses(prev => [...prev, savedExpense]);
+      }
+
+      setNewExpense({
+        name: "",
+        amount: "",
+        paidByUserId: "",
+        splitMode: "custom",
+        expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
+      });
+      setEditingExpenseId(null);
+
+      const modalEl = document.getElementById("addExpenseModal");
+      if (modalEl) {
+        const bsModal = Modal.getInstance(modalEl);
+        if (bsModal) {
+          bsModal.hide();
+        }
+      }
+
     } catch (err) {
       console.error(err);
       alert("Error connecting to server");
@@ -313,6 +357,35 @@ export default function Trip() {
 
   const setField = (stateSetter) => (key) => (val) => {
     stateSetter((prev) => ({ ...prev, [key]: val }));
+  };
+
+  // Called by Expenses component to open the modal pre-filled for editing
+  const openEditExpense = (expense) => {
+    // normalize incoming expense to our form shape
+    const splits = (expense.expenseSplits || []).map(s => ({ userId: Number(s.userId), amount: Number(s.amount) || 0, included: !!s.included }));
+    // if server used different id key names, try both
+    setNewExpense({
+      name: expense.name ?? "",
+      amount: expense.amount ?? "",
+      paidByUserId: expense.paidByUserId ?? expense.paidBy ?? "",
+      splitMode: "custom",
+      expenseSplits: tripMembers.map(m => {
+        const found = splits.find(s => Number(s.userId) === Number(m.userId));
+        return found ? found : { userId: m.userId, amount: 0, included: true };
+      })
+    });
+    setEditingExpenseId(expense.expenseId ?? expense.id ?? null);
+
+    // show modal programmatically
+    const el = document.getElementById("addExpenseModal");
+    if (el) {
+      let bsModal = Modal.getInstance(el);
+      if (!bsModal) {
+        bsModal = new Modal(el, { backdrop: 'static', keyboard: false });
+      }
+      bsModal.show();
+    }
+
   };
 
   return (
@@ -439,6 +512,7 @@ export default function Trip() {
                     tripId={trip?.tripId}
                     setExpenses={setExpenses}
                     tripMembers={tripMembers}
+                    onEditExpense={openEditExpense}
                 />
               </div>
               <div
@@ -521,7 +595,7 @@ export default function Trip() {
           <div className="modal-content">
             <form onSubmit={handleAddExpense}>
               <div className="modal-header">
-                <h5 className="modal-title">Add New Expense</h5>
+                <h5 className="modal-title">{editingExpenseId ? "Edit Expense" : "Add New Expense"}</h5>
                 <button
                     type="button"
                     className="btn-close"
@@ -705,22 +779,22 @@ export default function Trip() {
               </div>
 
               <div className="modal-footer">
-                <button
-                  type="submit"
-                  className="btn-primary"
-                  disabled={!isExpenseValid}
-                  data-bs-dismiss="modal"
-                >
-                  Add Expense
-                </button>
-                <button type="button" className="btn-secondary" data-bs-dismiss="modal">
-                  Cancel
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      </div>
+                 <button
+                   type="submit"
+                   className="btn-primary"
+                   data-bs-dismiss="modal"
+                   disabled={!isExpenseValid}
+                 >
+                  {editingExpenseId ? "Save changes" : "Add Expense"}
+                 </button>
+                 <button type="button" className="btn-secondary" data-bs-dismiss="modal">
+                   Cancel
+                 </button>
+               </div>
+             </form>
+           </div>
+         </div>
+       </div>
 
     </>
   )

@@ -134,6 +134,15 @@ public class TripController {
         return ResponseEntity.ok(saved);
     }
 
+    // Endpoint to update an existing expense
+    @PutMapping("/{tripId}/expenses/{expenseId}")
+    public ResponseEntity<ExpenseDTO> updateExpense(@PathVariable Long tripId,
+                                                    @PathVariable Long expenseId,
+                                                    @RequestBody ExpenseRequest request) {
+        ExpenseDTO updated = expenseService.updateExpense(tripId, expenseId, request);
+        return ResponseEntity.ok(updated);
+    }
+
     // Endpoint to delete an expense
     @DeleteMapping("/{tripId}/expenses/{expenseId}")
     public ResponseEntity<Void> deleteExpense(@PathVariable Long expenseId) {
