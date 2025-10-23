@@ -37,13 +37,68 @@ export default function Trip() {
   //calendar refresh trigger
   const [calendarRefreshTrigger, setCalendarRefreshTrigger] = useState(0);
 
+  // Expenses state
   const [expenses, setExpenses] = useState([]);
   const [newExpense, setNewExpense] = useState({
     name: "",
     amount: "",
-    paidByUserId: null,
-    expenseSplits: tripMembers.map(m => ({userId: m.userId, amount : 0}))
+    paidByUserId: "",
+    // "custom" = manual per-member inputs, "equally" = computed equal split across included members
+    splitMode: "custom",
+    // each split includes included flag (checked) and amount
+    expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
   });
+
+  // Expense validation state
+  const [expenseErrors, setExpenseErrors] = useState({
+    name: "",
+    amount: "",
+    paidBy: "",
+    splits: [],
+    splitsSum: ""
+  });
+  const [isExpenseValid, setIsExpenseValid] = useState(false);
+
+  // Validate expense form whenever inputs change
+  useEffect(() => {
+    const errs = { name: "", amount: "", paidBy: "", splits: [], splitsSum: "" };
+    const name = (newExpense.name ?? "").toString().trim();
+    const amount = parseFloat(newExpense.amount);
+    const paid = newExpense.paidByUserId;
+    const splits = Array.isArray(newExpense.expenseSplits) ? newExpense.expenseSplits : [];
+
+    if (!name) errs.name = "Expense name cannot be empty";
+    if (isNaN(amount) || amount <= 0) errs.amount = "Enter a positive amount";
+    if (paid === "" || paid == null || Number.isNaN(Number(paid))) errs.paidBy = "Select who paid the expense";
+
+    // per-split checks only for included members
+    for (let i = 0; i < (tripMembers.length || 0); i++) {
+      const member = tripMembers[i];
+      const split = splits.find(s => s.userId === member.userId) || { amount: 0, included: true };
+      if (!split.included) {
+        errs.splits[i] = "";
+        continue;
+      }
+      const sAmount = parseFloat(split?.amount);
+      if (isNaN(sAmount) || sAmount < 0) {
+        errs.splits[i] = "Enter a number ≥ 0";
+      } else {
+        errs.splits[i] = "";
+      }
+    }
+
+    // sum check only when amount is a valid number: sum included splits
+    if (!isNaN(amount)) {
+      const sum = splits.reduce((acc, s) => acc + ((s.included ? parseFloat(s?.amount || 0) : 0)), 0);
+      if (Math.abs(sum - amount) > 0.01) errs.splitsSum = "Splits must sum to the total amount";
+    }
+
+    setExpenseErrors(errs);
+    // determine overall validity (no non-empty error strings)
+    const hasError =
+      errs.name || errs.amount || errs.paidBy || errs.splits.some((s) => s) || errs.splitsSum;
+    setIsExpenseValid(!hasError);
+  }, [newExpense, tripMembers]);
 
   // Fetch trip members and activities for current trip
   useEffect(() => {
@@ -81,13 +136,55 @@ export default function Trip() {
     fetchTripData();
   }, [trip]);
 
+  // helper: compute equal splits (distribute cents to avoid rounding gap)
+  const computeEqualSplits = (amount, splits) => {
+    const totalCents = Math.round((Number(amount) || 0) * 100);
+    const included = (splits || []).filter(s => s.included);
+    const count = included.length;
+    if (count === 0) {
+      // keep original structure but amounts 0
+      return (splits || []).map(s => ({ ...s, amount: 0 }));
+    }
+    const base = Math.floor(totalCents / count);
+    let remainder = totalCents - base * count;
+    // build new splits preserving order and userId/included
+    return (splits || []).map(s => {
+      if (!s.included) return { ...s, amount: 0 };
+      const cents = base + (remainder > 0 ? 1 : 0);
+      if (remainder > 0) remainder--;
+      return { ...s, amount: cents / 100 };
+    });
+  };
+
+  // When amount, splitMode, tripMembers or included flags change and mode is "equally",
+  // recompute the per-member split amounts automatically.
+  useEffect(() => {
+    if (newExpense.splitMode !== "equally") return;
+    setNewExpense(prev => {
+      const prevSplits = Array.isArray(prev.expenseSplits) ? prev.expenseSplits : [];
+      const aligned = tripMembers.map(m => {
+        const found = prevSplits.find(s => Number(s.userId) === Number(m.userId));
+        return { userId: m.userId, amount: found ? found.amount : 0, included: found ? !!found.included : true };
+      });
+      const updatedSplits = computeEqualSplits(prev.amount, aligned);
+      return { ...prev, expenseSplits: updatedSplits };
+    });
+  }, [newExpense.amount, newExpense.splitMode, tripMembers, newExpense.expenseSplits]);
+
   useEffect(() => {
     if (tripMembers.length > 0) {
-      setNewExpense(prev => ({
-        ...prev,
-        paidByUserId: prev.paidByUserId || tripMembers[0].userId, // default to first member
-        expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0 }))
-      }));
+      setNewExpense(prev => {
+        const prevSplits = Array.isArray(prev.expenseSplits) ? prev.expenseSplits : [];
+        const newSplits = tripMembers.map(m => {
+          const found = prevSplits.find(s => s.userId === m.userId);
+          return { userId: m.userId, amount: found ? found.amount : 0, included: found ? (typeof found.included === "boolean" ? found.included : true) : true };
+        });
+        return {
+          ...prev,
+          paidByUserId: prev.paidByUserId ?? "",
+          expenseSplits: newSplits
+        };
+      });
     }
   }, [tripMembers]);
 
@@ -156,13 +253,18 @@ export default function Trip() {
     e.preventDefault();
     if (!trip) return;
 
+    if (!isExpenseValid) {
+      return;
+    }
+
     const expense = {
-      name: newExpense.name,
+      name: (newExpense.name ?? "").toString().trim(),
       amount: parseFloat(newExpense.amount),
-      paidByUserId: newExpense.paidByUserId,
-      expenseSplits: newExpense.expenseSplits
+      paidByUserId: newExpense.paidByUserId === "" ? null : Number(newExpense.paidByUserId),
+      // include the 'included' flag so details can show excluded members
+      expenseSplits: (newExpense.expenseSplits || []).map(s => ({ userId: s.userId, amount: Number(s.amount) || 0, included: !!s.included }))
     };
-    console.log("Sending expense to backend:", expense);
+
     try {
       const res = await fetch(`${BASE_URL}trip/${trip.tripId}/expenses`, {
         method: "POST",
@@ -172,15 +274,36 @@ export default function Trip() {
 
       if (res.ok) {
         const savedExpense = await res.json();
-        setExpenses([...expenses, savedExpense]);
-        setNewExpense({ name: "", amount: "", paidByUserId: null,
-          expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0 }))});
+        setExpenses((prev) => [...prev, savedExpense]);
+
+        // clear form and close modal (cleanup/backdrop code retained)
+        setNewExpense({
+          name: "",
+          amount: "",
+          paidByUserId: "",
+          expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0 }))
+        });
 
         const el = document.getElementById("addExpenseModal");
-        const bsModal = Modal.getInstance(el) || new Modal(el);
-        bsModal.hide();
+        if (el) {
+          const bsModal =
+            (Modal.getOrCreateInstance && Modal.getOrCreateInstance(el)) ||
+            Modal.getInstance(el) ||
+            new Modal(el);
+          try { bsModal.hide(); } catch (err) { console.warn(err); }
+          setTimeout(() => {
+            // dispose + cleanup if needed
+            try { const inst = Modal.getInstance ? Modal.getInstance(el) : null; if (inst?.dispose) inst.dispose(); } catch(e) {}
+            if (document.querySelectorAll(".modal.show").length === 0) {
+              document.querySelectorAll(".modal-backdrop").forEach(b => b.remove());
+              document.body.classList.remove("modal-open");
+            }
+          }, 300);
+        }
       } else {
-        alert("Failed to save expense");
+        // server returned non-OK: show a generic alert or extract server message
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || "Failed to save expense");
       }
     } catch (err) {
       console.error(err);
@@ -417,6 +540,9 @@ export default function Trip() {
                       placeholder="Enter name"
                       onChange={setField(setNewExpense)("name")}
                   />
+                 {expenseErrors.name && (
+                   <div className="text-danger small mt-1">{expenseErrors.name}</div>
+                 )}
                 </div>
 
                 {/* Expense Amount */}
@@ -428,6 +554,9 @@ export default function Trip() {
                       placeholder="Enter amount"
                       onChange={setField(setNewExpense)("amount")}
                   />
+                 {expenseErrors.amount && (
+                   <div className="text-danger small mt-1">{expenseErrors.amount}</div>
+                 )}
                 </div>
 
                 {/* Paid By Selector */}
@@ -437,7 +566,7 @@ export default function Trip() {
                       className="form-select"
                       value={newExpense.paidByUserId ?? ""}
                       onChange={(e) =>
-                          setNewExpense(prev => ({ ...prev, paidByUserId: parseInt(e.target.value) }))
+                          setNewExpense(prev => ({ ...prev, paidByUserId: e.target.value === "" ? "" : parseInt(e.target.value) }))
                       }
                       disabled={tripMembers.length === 0}
                   >
@@ -448,36 +577,140 @@ export default function Trip() {
                         </option>
                     ))}
                   </select>
+                 {expenseErrors.paidBy && (
+                   <div className="text-danger small mt-1">{expenseErrors.paidBy}</div>
+                 )}
+                </div>
+
+                {/* Split mode selector */}
+                <div className="mb-3">
+                  <label className="form-label">Split mode</label>
+                  <select
+                    className="form-select"
+                    value={newExpense.splitMode ?? "custom"}
+                    onChange={(e) => {
+                      const mode = e.target.value;
+                      setNewExpense(prev => {
+                        const prevSplits = Array.isArray(prev.expenseSplits) ? prev.expenseSplits : [];
+                        // if switching to equally, compute amounts immediately
+                        if (mode === "equally") {
+                          const aligned = tripMembers.map(m => {
+                            const found = prevSplits.find(s => Number(s.userId) === Number(m.userId));
+                            return { userId: m.userId, amount: found ? found.amount : 0, included: found ? !!found.included : true };
+                          });
+                          return { ...prev, splitMode: mode, expenseSplits: computeEqualSplits(prev.amount, aligned) };
+                        }
+                        // switching to custom: keep current computed amounts but allow edits
+                        return { ...prev, splitMode: mode };
+                      });
+                    }}
+                  >
+                    <option value="equally">Equally</option>
+                    <option value="custom">Custom</option>
+                  </select>
                 </div>
 
                 {/* Expense Splits */}
                 <div className="mb-3">
                   <label className="form-label">Expense Splits</label>
-                  {tripMembers.map((member, index) => (
+                  {tripMembers.map((member, index) => {
+                    const split = (newExpense.expenseSplits || []).find(s => Number(s.userId) === Number(member.userId)) || { amount: 0, included: true };
+                    return (
                       <div key={member.userId} className="d-flex align-items-center mb-1">
-                        <span className="me-2">{member.username}:</span>
                         <input
-                            type="number"
-                            min="0"
-                            className="form-control"
-                            style={{ width: "100px" }}
-                            value={newExpense.expenseSplits?.[index]?.amount || 0}
-                            onChange={(e) => {
-                              const value = parseFloat(e.target.value) || 0;
-                              setNewExpense(prev => {
-                                const updatedSplits = prev.expenseSplits ? [...prev.expenseSplits] : [];
-                                updatedSplits[index] = { ...updatedSplits[index], userId: member.userId, amount: value };
-                                return { ...prev, expenseSplits: updatedSplits };
-                              });
-                            }}
+                          type="checkbox"
+                          className="form-check-input me-2"
+                          id={`split-included-${member.userId}`}
+                          checked={!!split.included}
+                          onChange={(e) => {
+                            const included = e.target.checked;
+                            setNewExpense(prev => {
+                              const updated = Array.isArray(prev.expenseSplits) ? [...prev.expenseSplits] : [];
+                              const i = updated.findIndex(s => Number(s.userId) === Number(member.userId));
+                              if (i >= 0) {
+                                updated[i] = { ...updated[i], included };
+                              } else {
+                                updated.push({ userId: member.userId, amount: 0, included });
+                              }
+                              // if in equally mode, recompute amounts after toggling inclusion
+                              if (prev.splitMode === "equally") {
+                                const aligned = tripMembers.map(m => {
+                                  const f = updated.find(s => Number(s.userId) === Number(m.userId));
+                                  return { userId: m.userId, amount: f ? f.amount : 0, included: f ? !!f.included : true };
+                                });
+                                return { ...prev, expenseSplits: computeEqualSplits(prev.amount, aligned) };
+                              }
+                              return { ...prev, expenseSplits: updated };
+                            });
+                          }}
                         />
+                        <label htmlFor={`split-included-${member.userId}`} className="me-2" style={{ minWidth: 120 }}>{member.username}:</label>
+
+                        {newExpense.splitMode === "equally" ? (
+                          // show computed, non-editable amount
+                          <div style={{ width: 100 }}>
+                            <input
+                              type="text"
+                              readOnly
+                              className="form-control-plaintext"
+                              value={Number(split.amount || 0).toFixed(2)}
+                              aria-label={`${member.username} share`}
+                            />
+                            {expenseErrors.splits?.[index] && (
+                              <div className="text-danger small ms-2">{expenseErrors.splits[index]}</div>
+                            )}
+                          </div>
+                        ) : (
+                          // custom mode: editable inputs as before
+                          <>
+                            {split.included ? (
+                              <>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  className="form-control"
+                                  style={{ width: "100px" }}
+                                  value={split.amount ?? 0}
+                                  onChange={(e) => {
+                                    const raw = e.target.value;
+                                    const value = raw === "" ? "" : parseFloat(raw) || 0;
+                                    setNewExpense(prev => {
+                                      const updated = Array.isArray(prev.expenseSplits) ? [...prev.expenseSplits] : [];
+                                      const i = updated.findIndex(s => Number(s.userId) === Number(member.userId));
+                                      if (i >= 0) {
+                                        updated[i] = { ...updated[i], amount: value, included: true };
+                                      } else {
+                                        updated.push({ userId: member.userId, amount: value, included: true });
+                                      }
+                                      return { ...prev, expenseSplits: updated };
+                                    });
+                                  }}
+                                />
+                                {expenseErrors.splits?.[index] && (
+                                  <div className="text-danger small ms-2">{expenseErrors.splits[index]}</div>
+                                )}
+                              </>
+                            ) : (
+                              <div className="text-muted small ms-2">excluded</div>
+                            )}
+                          </>
+                        )}
                       </div>
-                  ))}
+                    );
+                  })}
+                  {expenseErrors.splitsSum && (
+                    <div className="text-danger small mt-1">{expenseErrors.splitsSum}</div>
+                  )}
                 </div>
               </div>
 
               <div className="modal-footer">
-                <button type="submit" className="btn-primary" data-bs-dismiss="modal">
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={!isExpenseValid}
+                  data-bs-dismiss="modal"
+                >
                   Add Expense
                 </button>
                 <button type="button" className="btn-secondary" data-bs-dismiss="modal">

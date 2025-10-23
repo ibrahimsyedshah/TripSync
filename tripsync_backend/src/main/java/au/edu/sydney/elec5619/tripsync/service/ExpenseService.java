@@ -3,7 +3,6 @@ package au.edu.sydney.elec5619.tripsync.service;
 import au.edu.sydney.elec5619.tripsync.DTO.ExpenseSplitDTO;
 import au.edu.sydney.elec5619.tripsync.model.*;
 import au.edu.sydney.elec5619.tripsync.repository.UserRepository;
-import org.hibernate.boot.model.relational.ColumnOrderingStrategyLegacy;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -37,7 +36,7 @@ public class ExpenseService {
                         exp.getAmount(),
                         exp.getPaidBy() != null ? exp.getPaidBy().getUserId() : null,
                         exp.getExpenseSplits().stream()
-                                .map(s -> new ExpenseSplitDTO(s.getUser().getUserId(), s.getAmount()))
+                                .map(s -> new ExpenseSplitDTO(s.getUser().getUserId(), s.getAmount(), s.getIncluded()))
                                 .collect(Collectors.toList())
                 ))
                 .collect(Collectors.toList());
@@ -66,6 +65,7 @@ public class ExpenseService {
             split.setUser(user);
             split.setAmount(splitDTO.getAmount());
             split.setExpense(expense); // associate split with expense
+            split.setIncluded(splitDTO.getIncluded());
             return split;
         }).collect(Collectors.toList());
 
@@ -80,7 +80,7 @@ public class ExpenseService {
                 savedExpense.getAmount(),
                 savedExpense.getPaidBy().getUserId(),
                 savedExpense.getExpenseSplits().stream()
-                        .map(s -> new ExpenseSplitDTO(s.getUser().getUserId(), s.getAmount()))
+                        .map(s -> new ExpenseSplitDTO(s.getUser().getUserId(), s.getAmount(), s.getIncluded()))
                         .collect(Collectors.toList())
         );
     }

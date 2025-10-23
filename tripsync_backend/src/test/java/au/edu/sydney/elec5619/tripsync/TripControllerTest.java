@@ -291,9 +291,9 @@ public class TripControllerTest {
     @Test
     void getExpenses_returnsListStatus200() {
         long tripId = 1L;
-        ExpenseSplitDTO split1 = new ExpenseSplitDTO(101L, 150.0);
-        ExpenseSplitDTO split2 = new ExpenseSplitDTO(102L, 100.0);
-        ExpenseSplitDTO split3 = new ExpenseSplitDTO(103L, 60.5);
+        ExpenseSplitDTO split1 = new ExpenseSplitDTO(101L, 150.0, true);
+        ExpenseSplitDTO split2 = new ExpenseSplitDTO(102L, 100.0, true);
+        ExpenseSplitDTO split3 = new ExpenseSplitDTO(103L, 60.5, true);
         var e1 = new ExpenseDTO(10L, "Hotel", 250.0, 100L, List.of(split1, split2));
         var e2 = new ExpenseDTO(11L, "Taxi", 60.5, 101L, List.of(split3));
 
@@ -328,8 +328,8 @@ public class TripControllerTest {
     @Test
     void addExpense_returnsSavedDTOWithStatus200() {
         long tripId = 100L;
-        ExpenseSplitDTO split1 = new ExpenseSplitDTO(1L, 150.0);
-        ExpenseSplitDTO split2 = new ExpenseSplitDTO(2L, 100.0);
+        ExpenseSplitDTO split1 = new ExpenseSplitDTO(1L, 150.0, true);
+        ExpenseSplitDTO split2 = new ExpenseSplitDTO(2L, 100.0, true);
         var request = new ExpenseRequest();
         request.setName("Hotel");
         request.setAmount(250.0);
