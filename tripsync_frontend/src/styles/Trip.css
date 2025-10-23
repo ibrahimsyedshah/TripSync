@@ -82,12 +82,21 @@
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(108, 92, 231, 0.25);
   transform: translateY(-1px);
-  
-  /* make it extend full width inside sidebar */
-  width: calc(100% + 20px);
-  margin-left: -10px;
-  margin-right: -10px;
-  padding-left: 22px; /* adjust text spacing after widening */
+
+  width: 100%;
+  margin: 0;
+  padding-left: 14px;  
+}
+
+/* Smooth in/out */
+.blur-when-sidebar {
+  transition: filter .25s ease, opacity .25s ease;
+}
+
+.left-sidebar.open .blur-when-sidebar {
+  filter: blur(6px);
+  opacity: 0.9;           
+  pointer-events: none;  
 }
 
 .trip-content{
@@ -170,7 +179,7 @@
 @media (max-width: 600px) {
   .trip-header {
     position: relative; /* keep in normal flow */
-    z-index: 1050; /* put above sidebar/backdrop */
+    z-index: auto; /* put above sidebar/backdrop */
     padding: 8px 0 12px 0;
     background: transparent; /* keep visual style */
   }

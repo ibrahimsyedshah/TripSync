@@ -180,7 +180,7 @@ export default function Trip() {
 
   <div className="trip-page page-surface">
     <aside className={`left-sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Trip navigation">
-          <div className="sidebar-header">
+          <div className="sidebar-header blur-when-sidebar">
             <div className="trip-name">{trip?.title}</div>
           </div>
 
@@ -255,10 +255,10 @@ export default function Trip() {
 
         {/* mobile backdrop for off-canvas sidebar */}
         <div className={`sidebar-backdrop ${sidebarOpen ? 'visible' : ''}`} onClick={() => setSidebarOpen(false)} />
-
+ 
         <main className="trip-content">
-          <header className="trip-header">
-            <div className="trip-header-row blur-when-nav">
+          <header className="trip-header blur-when-nav">
+            <div className="trip-header-row ">
               <button className="mobile-sidebar-toggle" onClick={() => setSidebarOpen((v) => !v)} aria-label="Open navigation">
                 <span></span>
               </button>
