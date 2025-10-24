@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Optional;
 
 import au.edu.sydney.elec5619.tripsync.DTO.*;
+import au.edu.sydney.elec5619.tripsync.model.Itinerary;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
 import au.edu.sydney.elec5619.tripsync.repository.CalendarEventRepository;
 import au.edu.sydney.elec5619.tripsync.repository.TripRepository;
@@ -283,6 +284,18 @@ public class TripControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNull(response.getBody());
         verify(itineraryService).addItinerary(tripId, request);
+    }
+
+    @Test
+    void itineraryRequestDTO() {
+        LocalDateTime now = LocalDateTime.now();
+        ItineraryRequest itinerary = itineraryRequest("Hiking", now);
+        assertEquals("Hiking", itinerary.getName());
+        assertEquals(now, itinerary.getDate());
+        itinerary.setName("Snorkeling");
+        itinerary.setDate(now.plusDays(1));
+        assertEquals("Snorkeling", itinerary.getName());
+        assertEquals(now.plusDays(1), itinerary.getDate());
     }
 
     // ======= EXPENSES =======
