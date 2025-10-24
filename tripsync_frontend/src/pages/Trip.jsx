@@ -39,6 +39,7 @@ export default function Trip() {
 
   const [expenses, setExpenses] = useState([]);
   const [newExpense, setNewExpense] = useState({name: "", amount: "", isPaid: false});
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   // Fetch trip members and activities for current trip
   useEffect(() => {
@@ -178,9 +179,8 @@ export default function Trip() {
     <>
 
   <div className="trip-page page-surface">
-        <aside className="left-sidebar" aria-label="Trip navigation">
-          <div className="sidebar-header">
-            <div className="brand">🌏</div>
+    <aside className={`left-sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Trip navigation">
+          <div className="sidebar-header blur-when-sidebar">
             <div className="trip-name">{trip?.title}</div>
           </div>
 
@@ -193,6 +193,7 @@ export default function Trip() {
                 data-bs-target="#dashboard"
                 type="button"
                 role="tab"
+                onClick={() => setSidebarOpen(false)}
               >
                 🗺️ Overview
               </button>
@@ -205,6 +206,7 @@ export default function Trip() {
                 data-bs-target="#itinerary"
                 type="button"
                 role="tab"
+                onClick={() => setSidebarOpen(false)}
               >
                 📅 Itinerary
               </button>
@@ -217,6 +219,7 @@ export default function Trip() {
                 data-bs-target="#expenses"
                 type="button"
                 role="tab"
+                onClick={() => setSidebarOpen(false)}
               >
                 💸 Expenses
               </button>
@@ -229,6 +232,7 @@ export default function Trip() {
                 data-bs-target="#calendar"
                 type="button"
                 role="tab"
+                onClick={() => setSidebarOpen(false)}
               >
                 📆 Calendar
               </button>
@@ -241,6 +245,7 @@ export default function Trip() {
                 data-bs-target="#comments"
                 type="button"
                 role="tab"
+                onClick={() => setSidebarOpen(false)}
               >
                 💬 Comments
               </button>
@@ -248,9 +253,17 @@ export default function Trip() {
           </ul>
         </aside>
 
+        {/* mobile backdrop for off-canvas sidebar */}
+        <div className={`sidebar-backdrop ${sidebarOpen ? 'visible' : ''}`} onClick={() => setSidebarOpen(false)} />
+ 
         <main className="trip-content">
-          <header className="trip-header">
-            <h1>🛳️ Organise {trip?.title || "your"} trip</h1>
+          <header className="trip-header blur-when-nav">
+            <div className="trip-header-row ">
+              <button className="mobile-sidebar-toggle" onClick={() => setSidebarOpen((v) => !v)} aria-label="Open navigation">
+                <span></span>
+              </button>
+              <h1>🛳️ Organise {trip?.title || "your"} trip</h1>
+            </div>
           </header>
 
           <section className="tab-panel-wrapper">
