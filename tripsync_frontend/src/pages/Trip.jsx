@@ -36,13 +36,12 @@ export default function Trip() {
   const [newActivity, setNewActivity] = useState({ name: "", date: "" });
   //calendar refresh trigger
   const [calendarRefreshTrigger, setCalendarRefreshTrigger] = useState(0);
-
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   // Expenses state
   const [expenses, setExpenses] = useState([]);
-<<<<<<< HEAD
   // editing state: when non-null we are editing that expense id
   const [editingExpenseId, setEditingExpenseId] = useState(null);
-
+  
   const [newExpense, setNewExpense] = useState({
     name: "",
     amount: "",
@@ -102,10 +101,6 @@ export default function Trip() {
       errs.name || errs.amount || errs.paidBy || errs.splits.some((s) => s) || errs.splitsSum;
     setIsExpenseValid(!hasError);
   }, [newExpense, tripMembers]);
-=======
-  const [newExpense, setNewExpense] = useState({name: "", amount: "", isPaid: false});
-  const [sidebarOpen, setSidebarOpen] = useState(false);
->>>>>>> origin
 
   // Fetch trip members and activities for current trip
   useEffect(() => {
