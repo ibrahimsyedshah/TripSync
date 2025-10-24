@@ -82,12 +82,21 @@
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(108, 92, 231, 0.25);
   transform: translateY(-1px);
-  
-  /* make it extend full width inside sidebar */
-  width: calc(100% + 20px);
-  margin-left: -10px;
-  margin-right: -10px;
-  padding-left: 22px; /* adjust text spacing after widening */
+
+  width: 100%;
+  margin: 0;
+  padding-left: 14px;  
+}
+
+/* Smooth in/out */
+.blur-when-sidebar {
+  transition: filter .25s ease, opacity .25s ease;
+}
+
+.left-sidebar.open .blur-when-sidebar {
+  filter: blur(6px);
+  opacity: 0.9;           
+  pointer-events: none;  
 }
 
 .trip-content{
@@ -102,6 +111,10 @@
   font-size:22px;
   color:#1f2937;
 }
+
+.trip-header-row{ display:flex; align-items:center; gap:12px }
+.mobile-sidebar-toggle{ display:none; background:transparent; border:1px solid rgba(15,15,20,0.04); padding:8px; border-radius:8px }
+.mobile-sidebar-toggle span{ display:block; width:18px; height:2px; background:#111; margin:3px 0 }
 
 .tab-panel-wrapper{
   background:var(--card);
@@ -131,9 +144,70 @@
   .tab-panel-wrapper{ margin-top:14px }
 }
 
+/* Smooth in/out */
+.blur-when-nav {
+  transition: filter .25s ease, opacity .25s ease;
+}
+
+/* When the navbar is open, blur just this area */
+.nav-open .blur-when-nav {
+  filter: blur(6px);
+  opacity: 0.9;           
+  pointer-events: none;  
+}
+
 @media (max-width:480px){
-  .left-sidebar{ display:none }
+  /* hide native sidebar but allow off-canvas to slide in */
+  .left-sidebar{ display:block; position:fixed; left: -320px; top: 56px; height: calc(100vh - 56px); width: var(--sidebar-width); z-index: 1040; transition: left .28s cubic-bezier(.2,.8,.2,1); }
+  .left-sidebar.open{ left: 0; }
+  .sidebar-backdrop{ display:block }
+  .sidebar-backdrop.visible{ opacity: .45; pointer-events: auto }
   .trip-page{ padding-top:18px }
+}
+
+@media (max-width:900px){
+  .mobile-sidebar-toggle{ display:inline-flex }
+  .mobile-sidebar-toggle span{ background: #374151 }
+}
+
+@media (max-width:480px){
+  .mobile-sidebar-toggle span{ background: #fff }
+  .mobile-sidebar-toggle{ border-color: rgba(255,255,255,0.06); background: rgba(0,0,0,0.18) }
+}
+
+/* Ensure header stays visible on very small screens and isn't overlapped by the fixed top navbar or the mobile toggle */
+@media (max-width: 600px) {
+  .trip-header {
+    position: relative; /* keep in normal flow */
+    z-index: auto; /* put above sidebar/backdrop */
+    padding: 8px 0 12px 0;
+    background: transparent; /* keep visual style */
+  }
+
+  .trip-header h1 {
+    margin: 0;
+    font-size: 18px;
+    color: #111827; /* ensure good contrast against mobile toggle background */
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+    padding-left: 8px; /* spacing so toggle doesn't overlap text */
+  }
+
+  /* push content down slightly to avoid being hidden under any fixed navbar */
+  .trip-page { padding-top: 56px; }
+}
+
+/* Backdrop defaults (hidden) */
+.sidebar-backdrop{
+  position:fixed;
+  left:0; right:0; top:56px; bottom:0;
+  background: #000;
+  opacity:0;
+  pointer-events:none;
+  transition: opacity .18s ease;
+  z-index: 1030;
+  display:none; /* shown on very small screens via media query above */
 }
 
 /* --- Fix calendar interaction issues inside Bootstrap tab panes --- */
@@ -163,4 +237,92 @@
   border-radius: 10px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
   padding: 10px;
+}
+
+/* ========== Mobile Drawer Polish (phones) ========== */
+@media (max-width: 480px) {
+  /* Wider, readable sheet with solid background */
+  .left-sidebar{
+    left: -100vw;                /* fully off-canvas by default */
+    width: 86vw;                 /* comfortable width on phones */
+    max-width: 360px;
+    background: #fff;            /* solid for contrast */
+    box-shadow: 16px 0 40px rgba(0,0,0,0.18);
+    padding: clamp(18px, 4vw, 24px);
+    overflow-y: auto;            /* scrollable if long */
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0) + 16px);
+  }
+  .left-sidebar.open{ left: 0; }
+
+  /* Bring text labels back when drawer is open */
+  .sidebar-nav .nav-link span{ display: none; } /* default from tablet rule */
+  .left-sidebar.open .sidebar-nav .nav-link span{
+    display: inline;             /* show labels in the open drawer */
+  }
+
+  /* Bigger tap targets & clearer typography */
+  .sidebar-nav .nav-link{
+    padding: 14px 16px;
+    gap: 14px;
+    font-size: 17px;
+    line-height: 1.3;
+    border-radius: 12px;
+  }
+  .sidebar-nav .nav-link i,
+  .sidebar-nav .nav-link svg{
+    width: 22px; height: 22px;   /* consistent icon size */
+    flex: 0 0 22px;
+  }
+  .sidebar-nav .nav-link:hover{
+    transform: none;             /* avoid jump while swiping */
+    color: var(--accent);
+    background: rgba(108,92,231,.08);
+  }
+  .sidebar-nav .nav-link.active{
+    width: 100%;
+    margin: 0;
+    padding-left: 16px;
+    box-shadow: 0 6px 18px rgba(108,92,231,.25);
+  }
+
+  /* Show brand & trip name in drawer */
+  .left-sidebar .brand{ display:block; font-size: 20px; }
+  .left-sidebar .trip-name{ display:block; font-size: 13px; color: var(--muted); }
+
+  /* Proper dimmed backdrop for focus */
+  .sidebar-backdrop{
+    display:block;
+    opacity:0;
+    pointer-events:none;
+    background: rgba(0,0,0,.5);
+  }
+  .sidebar-backdrop.visible{
+    opacity:1;
+    pointer-events:auto;
+    transition: opacity .2s ease;
+  }
+
+  /* Keep page content unblurred while closed; only blur when open if you like */
+  .nav-open .blur-when-nav{ filter: none; opacity: 1; }
+  .left-sidebar.open ~ .blur-when-nav{ filter: blur(2px); opacity: .92; }
+
+  /* Header: keep readable alongside the toggle */
+  .trip-header h1{
+    font-size: 18px;
+    padding-left: 6px;
+    max-width: 72vw;             /* avoid overlap with toggle */
+  }
+
+  /* Optional: slow down animation just a bit, reduce motion if user prefers */
+  .left-sidebar{ transition: left .24s cubic-bezier(.2,.8,.2,1); }
+  @media (prefers-reduced-motion: reduce){
+    .left-sidebar, .sidebar-backdrop{ transition: none; }
+  }
+}
+
+/* ========== Small Tablets: keep labels visible in drawer too ========== */
+@media (max-width: 900px){
+  /* Only hide labels when the drawer is collapsed; show when open */
+  .left-sidebar.open .sidebar-nav .nav-link span{ display:inline; }
 }
