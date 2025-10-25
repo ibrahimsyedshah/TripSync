@@ -23,7 +23,6 @@ export default function Dashboard() {
 
       if (response.ok) {
         const data = await response.json();
-        console.log(data);
         setTrips(data);
       } else {
         alert("Something went wrong with the request");

@@ -62,8 +62,8 @@ public class TripControllerTest {
         return new TripRequest(title, img, userId, date);
     }
 
-    private TripMemberDTO member(long roleId, String role, long userId, String username) {
-        return new TripMemberDTO(roleId, role, userId, username);
+    private TripMemberDTO member(long roleId, String role, long userId, String username, boolean isActive) {
+        return new TripMemberDTO(roleId, role, userId, username, isActive);
     }
 
     private ItineraryDTO itinerary(long id, String name, LocalDateTime date) {
@@ -190,8 +190,8 @@ public class TripControllerTest {
     @Test
     void getMembers_returns200AndList() {
         long tripId = 1L;
-        var m1 = member(1L, "ADMIN", 10L, "alice");
-        var m2 = member(2L, "EDITOR", 11L, "bob");
+        var m1 = member(1L, "ADMIN", 10L, "alice", true);
+        var m2 = member(2L, "EDITOR", 11L, "bob", true);
 
         when(tripService.getTripMembers(tripId)).thenReturn(List.of(m1, m2));
 

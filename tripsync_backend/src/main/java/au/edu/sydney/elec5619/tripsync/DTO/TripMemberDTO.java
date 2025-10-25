@@ -5,12 +5,14 @@ public class TripMemberDTO {
     private String role;
     private Long userId;
     private String username;
+    private boolean isActive;
 
-    public TripMemberDTO(Long roleId, String role, Long userId, String username) {
+    public TripMemberDTO(Long roleId, String role, Long userId, String username, boolean isActive) {
         this.roleId = roleId;
         this.role = role;
         this.userId = userId;
         this.username = username;
+        this.isActive = isActive;
     }
 
     public Long getRoleId() {
@@ -32,5 +34,9 @@ public class TripMemberDTO {
     public String getUsername() { return username; }
 
     public void setUsername(String username) { this.username = username; }
+
+    public boolean isActive() { return isActive; }
+
+    public void setActive(boolean active) { isActive = active; }
 
 }

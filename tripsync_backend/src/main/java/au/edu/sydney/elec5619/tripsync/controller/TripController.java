@@ -77,6 +77,13 @@ public class TripController {
         return ResponseEntity.ok(members);
     }
 
+    // Endpoint to get all active members of a given trip
+    @GetMapping("/{tripId}/members/active")
+    public ResponseEntity<List<TripMemberDTO>> getActiveTripMembers(@PathVariable Long tripId) {
+        List<TripMemberDTO> activeMembers = service.getActiveTripMembers(tripId);
+        return ResponseEntity.ok(activeMembers);
+    }
+
     // Add new members to trip
     @PostMapping("/{tripId}/add/members")
     public ResponseEntity<Void> addMembers(@PathVariable Long tripId, @RequestBody TripMemberRequest request) {

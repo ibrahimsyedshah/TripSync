@@ -60,8 +60,8 @@ public class DTOTest {
         return new TripRequest(title, img, userId, date);
     }
 
-    private TripMemberDTO member(long roleId, String role, long userId, String username) {
-        return new TripMemberDTO(roleId, role, userId, username);
+    private TripMemberDTO member(long roleId, String role, long userId, String username, boolean isActive) {
+        return new TripMemberDTO(roleId, role, userId, username, isActive);
     }
 
     private ItineraryDTO itinerary(long id, String name, LocalDateTime date) {

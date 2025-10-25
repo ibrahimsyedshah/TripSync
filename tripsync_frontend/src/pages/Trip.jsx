@@ -31,9 +31,19 @@ export default function Trip() {
   }, []);
 
   const navigate = useNavigate();
+
+  // Trip members
   const [tripMembers, setTripMembers] = useState([]);
+
+  // Active trip members
+  const [activeTripMembers, setActiveTripMembers] = useState([]);
+
+  // Activities
   const [activities, setActivities] = useState([]);
+
+  // New activity form state
   const [newActivity, setNewActivity] = useState({ name: "", date: "" });
+  
   //calendar refresh trigger
   const [calendarRefreshTrigger, setCalendarRefreshTrigger] = useState(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -48,7 +58,7 @@ export default function Trip() {
     paidByUserId: "",
     // "custom" = manual per-member inputs, "equally" = computed equal split across included members
     splitMode: "custom",
-    expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
+    expenseSplits: activeTripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
   });
 
   // Expense validation state
@@ -74,8 +84,8 @@ export default function Trip() {
     if (paid === "" || paid == null || Number.isNaN(Number(paid))) errs.paidBy = "Select who paid the expense";
 
     // per-split checks only for included members
-    for (let i = 0; i < (tripMembers.length || 0); i++) {
-      const member = tripMembers[i];
+    for (let i = 0; i < (activeTripMembers.length || 0); i++) {
+      const member = activeTripMembers[i];
       const split = splits.find(s => s.userId === member.userId) || { amount: 0, included: true };
       if (!split.included) {
         errs.splits[i] = "";
@@ -100,7 +110,7 @@ export default function Trip() {
     const hasError =
       errs.name || errs.amount || errs.paidBy || errs.splits.some((s) => s) || errs.splitsSum;
     setIsExpenseValid(!hasError);
-  }, [newExpense, tripMembers]);
+  }, [newExpense, tripMembers, activeTripMembers]);
 
   // Fetch trip members and activities for current trip
   useEffect(() => {
@@ -114,6 +124,14 @@ export default function Trip() {
           const membersData = await membersResponse.json();
           setTripMembers(membersData);
           console.log("Trip members fetched:", membersData);
+        }
+
+        // Fetch active members
+        const activeMembersResponse = await fetch(`${BASE_URL}trip/${trip.tripId}/members/active`);
+        if (activeMembersResponse.ok) {
+          const activeMembersData = await activeMembersResponse.json();
+          setActiveTripMembers(activeMembersData);
+          console.log("Active trip members fetched:", activeMembersData);
         }
 
         // Fetch activities
@@ -162,7 +180,7 @@ export default function Trip() {
     if (newExpense.splitMode !== "equally") return;
     setNewExpense(prev => {
       const prevSplits = Array.isArray(prev.expenseSplits) ? prev.expenseSplits : [];
-      const aligned = tripMembers.map(m => {
+      const aligned = activeTripMembers.map(m => {
         const found = prevSplits.find(s => Number(s.userId) === Number(m.userId));
         return { userId: m.userId, amount: found ? found.amount : 0, included: found ? !!found.included : true };
       });
@@ -173,14 +191,14 @@ export default function Trip() {
       if (same) return prev;
       return { ...prev, expenseSplits: updatedSplits };
     });
-  }, [newExpense.amount, newExpense.splitMode, tripMembers]);
+  }, [newExpense.amount, newExpense.splitMode, tripMembers, activeTripMembers]);
 
   // When tripMembers change, ensure newExpense.expenseSplits is aligned with members
   useEffect(() => {
-    if (tripMembers.length > 0) {
+    if (activeTripMembers.length > 0) {
       setNewExpense(prev => {
         const prevSplits = Array.isArray(prev.expenseSplits) ? prev.expenseSplits : [];
-        const newSplits = tripMembers.map(m => {
+        const newSplits = activeTripMembers.map(m => {
           const found = prevSplits.find(s => s.userId === m.userId);
           return { userId: m.userId, amount: found ? found.amount : 0, included: found ? (typeof found.included === "boolean" ? found.included : true) : true };
         });
@@ -191,7 +209,7 @@ export default function Trip() {
         };
       });
     }
-  }, [tripMembers]);
+  }, [activeTripMembers]);
 
   // Delete trip or leave as member
   const deleteTrip = async () => {
@@ -272,7 +290,7 @@ export default function Trip() {
         amount: "",
         paidByUserId: "",
         splitMode: "custom",
-        expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
+        expenseSplits: activeTripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
       });
       setEditingExpenseId(null);
     };
@@ -282,7 +300,7 @@ export default function Trip() {
     return () => {
       modalEl.removeEventListener('hidden.bs.modal', handleHidden);
     };
-  }, [tripMembers]);
+  }, [activeTripMembers]);
 
   // Handle adding new expense
   const handleAddExpense = async (e) => {
@@ -337,7 +355,7 @@ export default function Trip() {
         amount: "",
         paidByUserId: "",
         splitMode: "custom",
-        expenseSplits: tripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
+        expenseSplits: activeTripMembers.map(m => ({ userId: m.userId, amount: 0, included: true }))
       });
       setEditingExpenseId(null);
 
@@ -369,7 +387,7 @@ export default function Trip() {
       amount: expense.amount ?? "",
       paidByUserId: expense.paidByUserId ?? expense.paidBy ?? "",
       splitMode: "custom",
-      expenseSplits: tripMembers.map(m => {
+      expenseSplits: activeTripMembers.map(m => {
         const found = splits.find(s => Number(s.userId) === Number(m.userId));
         return found ? found : { userId: m.userId, amount: 0, included: true };
       })
@@ -490,7 +508,7 @@ export default function Trip() {
                 <div style={{ position: 'relative', paddingBottom: 28 }}>
                   <TripDashboard
                     trip={trip}
-                    tripMembers={tripMembers}
+                    tripMembers={activeTripMembers}
                     activities={activities}
                     totalExpenses={expenses ? expenses.reduce((sum, e) => sum + Number(e.amount), 0) : 0}
                   />
@@ -654,10 +672,10 @@ export default function Trip() {
                       onChange={(e) =>
                           setNewExpense(prev => ({ ...prev, paidByUserId: e.target.value === "" ? "" : parseInt(e.target.value) }))
                       }
-                      disabled={tripMembers.length === 0}
+                      disabled={activeTripMembers.length === 0}
                   >
                     <option value="">Select a member</option>
-                    {tripMembers.map(member => (
+                    {activeTripMembers.map(member => (
                         <option key={member.userId} value={member.userId}>
                           {member.username}
                         </option>
@@ -680,7 +698,7 @@ export default function Trip() {
                         const prevSplits = Array.isArray(prev.expenseSplits) ? prev.expenseSplits : [];
                         // if switching to equally, compute amounts immediately
                         if (mode === "equally") {
-                          const aligned = tripMembers.map(m => {
+                          const aligned = activeTripMembers.map(m => {
                             const found = prevSplits.find(s => Number(s.userId) === Number(m.userId));
                             return { userId: m.userId, amount: found ? found.amount : 0, included: found ? !!found.included : true };
                           });
@@ -699,7 +717,7 @@ export default function Trip() {
                 {/* Expense Splits */}
                 <div className="mb-3">
                   <label className="form-label">Expense Splits</label>
-                  {tripMembers.map((member, index) => {
+                  {activeTripMembers.map((member, index) => {
                     const split = (newExpense.expenseSplits || []).find(s => Number(s.userId) === Number(member.userId)) || { amount: 0, included: true };
                     return (
                       <div key={member.userId} className="d-flex align-items-center mb-1">
@@ -720,7 +738,7 @@ export default function Trip() {
                               }
                               // if in equally mode, recompute amounts after toggling inclusion
                               if (prev.splitMode === "equally") {
-                                const aligned = tripMembers.map(m => {
+                                const aligned = activeTripMembers.map(m => {
                                   const f = updated.find(s => Number(s.userId) === Number(m.userId));
                                   return { userId: m.userId, amount: f ? f.amount : 0, included: f ? !!f.included : true };
                                 });
