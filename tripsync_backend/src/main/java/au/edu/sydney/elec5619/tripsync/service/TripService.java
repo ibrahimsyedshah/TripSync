@@ -44,6 +44,7 @@ public class TripService {
 
         List<TripDTO> memberTrips = tripMemberRepository.findByUserUserId(userId)
                 .stream()
+                .filter(TripMember::isActive)
                 .map(TripMember::getTrip)
                 .filter(trip -> !trip.getUser().getUserId().equals(userId))
                 .map(trip -> new TripDTO(
@@ -77,6 +78,7 @@ public class TripService {
         member.setRole(role);
         member.setUser(user);
         member.setTrip(savedTrip);
+        member.setActive(true);
         tripMemberRepository.save(member);
 
         return new TripDTO(
@@ -103,7 +105,22 @@ public class TripService {
                         member.getRoleId(),
                         member.getRole(),
                         member.getUser().getUserId(),
-                        member.getUser().getUsername()
+                        member.getUser().getUsername(),
+                        member.isActive()
+                ))
+                .collect(Collectors.toList());
+    }
+
+    // Get all active members from a trip
+    public List<TripMemberDTO> getActiveTripMembers(Long tripId) {
+        return tripMemberRepository.findByTripTripIdAndIsActiveTrue(tripId)
+                .stream()
+                .map(member -> new TripMemberDTO(
+                        member.getRoleId(),
+                        member.getRole(),
+                        member.getUser().getUserId(),
+                        member.getUser().getUsername(),
+                        member.isActive()
                 ))
                 .collect(Collectors.toList());
     }
@@ -115,17 +132,27 @@ public class TripService {
             throw new RuntimeException("No emails received");
         }
 
+        Trip trip = tripRepository.findById(tripId).orElseThrow(() -> new RuntimeException("Trip not found"));
+        
         for (String email: emails) {
             User user = userRepository.findByEmail(email).orElse(null);
-            Trip trip = tripRepository.findById(tripId).orElse(null);
-            List<TripMember> members = tripMemberRepository.findByTripTripId(trip.getTripId());
-            boolean memberExists = members.stream().anyMatch(tm -> tm.getUser().equals(user));
 
-            if (user != null && trip!= null && !memberExists) {
+            if (user == null) continue;
+
+            TripMember existingMember = tripMemberRepository.findByUser_UserIdAndTrip_TripId(user.getUserId(), tripId).orElse(null);
+            if (existingMember != null) {
+                // Reactivate member if previously inactive
+                if (!existingMember.isActive()) {
+                    existingMember.setActive(true);
+                    tripMemberRepository.save(existingMember);
+                }
+            } else {
+                // Add new member
                 TripMember newMember = new TripMember();
                 newMember.setRole("editor");
                 newMember.setUser(user);
                 newMember.setTrip(trip);
+                newMember.setActive(true);
                 tripMemberRepository.save(newMember);
             }
         }
@@ -135,6 +162,7 @@ public class TripService {
     public void removeMember(Long userId, Long tripId) {
         TripMember member = tripMemberRepository.findByUser_UserIdAndTrip_TripId(userId, tripId)
         .orElseThrow(() -> new RuntimeException("No member found"));
-        tripMemberRepository.delete(member);
+        member.setActive(false);
+        tripMemberRepository.save(member);
     }
 }

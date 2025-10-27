@@ -299,4 +299,11 @@ public class UserServiceTest {
         assertThat(dto.getUsername()).isEqualTo("alice");
         verify(userRepository).save(any(User.class));
     }
+    // -------------------------
+    // signInRequestDTO
+    // -------------------------
+    @Test
+    void signInRequestDTO(){
+        SigninRequest request = new SigninRequest("alice@example.com", "alice");
+    }
 }

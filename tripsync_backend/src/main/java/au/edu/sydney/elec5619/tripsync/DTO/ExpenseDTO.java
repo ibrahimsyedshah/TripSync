@@ -1,16 +1,20 @@
 package au.edu.sydney.elec5619.tripsync.DTO;
 
+import java.util.List;
+
 public class ExpenseDTO {
     private Long expenseId;
     private String name;
     private Double amount;
-    private boolean isPaid;
+    private Long paidByUserId;
+    private List<ExpenseSplitDTO> expenseSplits;
 
-    public ExpenseDTO(Long expenseId, String name, Double amount, boolean isPaid) {
+    public ExpenseDTO(Long expenseId, String name, Double amount, Long paidByUserId, List<ExpenseSplitDTO> expenseSplits) {
         this.expenseId = expenseId;
         this.name = name;
         this.amount = amount;
-        this.isPaid = isPaid;
+        this.paidByUserId = paidByUserId;
+        this.expenseSplits = expenseSplits;
     }
 
     public Long getExpenseId() { return expenseId; }
@@ -22,6 +26,9 @@ public class ExpenseDTO {
     public Double getAmount() { return amount; }
     public void setAmount(Double amount) { this.amount = amount; }
 
-    public boolean getIsPaid() { return isPaid; }
-    public void setIsPaid(boolean isPaid) { this.isPaid = isPaid; }
+    public Long getPaidByUserId() { return paidByUserId; }
+    public void setPaidByUserId(Long paidByUserId) { this.paidByUserId = paidByUserId; }
+
+    public List<ExpenseSplitDTO> getExpenseSplits() { return expenseSplits; }
+    public void setExpenseSplits(List<ExpenseSplitDTO> expenseSplits) { this.expenseSplits = expenseSplits; }
 }

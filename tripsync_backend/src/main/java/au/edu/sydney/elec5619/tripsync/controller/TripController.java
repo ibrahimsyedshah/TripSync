@@ -3,6 +3,7 @@ package au.edu.sydney.elec5619.tripsync.controller;
 import java.util.List;
 
 import au.edu.sydney.elec5619.tripsync.model.CalendarEvent;
+import au.edu.sydney.elec5619.tripsync.model.Expense;
 import au.edu.sydney.elec5619.tripsync.model.Itinerary;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
 import au.edu.sydney.elec5619.tripsync.repository.CalendarEventRepository;
@@ -76,6 +77,13 @@ public class TripController {
         return ResponseEntity.ok(members);
     }
 
+    // Endpoint to get all active members of a given trip
+    @GetMapping("/{tripId}/members/active")
+    public ResponseEntity<List<TripMemberDTO>> getActiveTripMembers(@PathVariable Long tripId) {
+        List<TripMemberDTO> activeMembers = service.getActiveTripMembers(tripId);
+        return ResponseEntity.ok(activeMembers);
+    }
+
     // Add new members to trip
     @PostMapping("/{tripId}/add/members")
     public ResponseEntity<Void> addMembers(@PathVariable Long tripId, @RequestBody TripMemberRequest request) {
@@ -131,6 +139,26 @@ public class TripController {
     public ResponseEntity<ExpenseDTO> addExpense(@PathVariable Long tripId, @RequestBody ExpenseRequest request) {
         ExpenseDTO saved = expenseService.addExpense(tripId, request);
         return ResponseEntity.ok(saved);
+    }
+
+    // Endpoint to update an existing expense
+    @PutMapping("/{tripId}/expenses/{expenseId}")
+    public ResponseEntity<ExpenseDTO> updateExpense(@PathVariable Long tripId,
+                                                    @PathVariable Long expenseId,
+                                                    @RequestBody ExpenseRequest request) {
+        ExpenseDTO updated = expenseService.updateExpense(tripId, expenseId, request);
+        return ResponseEntity.ok(updated);
+    }
+
+    // Endpoint to delete an expense
+    @DeleteMapping("/{tripId}/expenses/{expenseId}")
+    public ResponseEntity<Void> deleteExpense(@PathVariable Long expenseId) {
+        Expense expense = expenseService.findById(expenseId)
+                .orElseThrow(() -> new RuntimeException("Expense not found"));
+        // Delete expense itself
+        expenseService.deleteExpense(expenseId);
+
+        return ResponseEntity.noContent().build();
     }
 
     // Endpoint to get all comments

@@ -28,4 +28,7 @@ public class TripMember {
 
     @Column
     private LocalDateTime timestamp = LocalDateTime.now(); // time the member was added/updated
+
+    @Column
+    private boolean isActive = true; // whether the member is active in the trip
 }

@@ -12,6 +12,9 @@ public interface TripMemberRepository extends JpaRepository<TripMember, Long> {
     // Find all members of a certain trip
     List<TripMember> findByTripTripId(Long tripId);
 
+    // Find all active members of a certain trip
+    List<TripMember> findByTripTripIdAndIsActiveTrue(Long tripId);
+
     //Find role id for a trip
     Optional<TripMember> findByUser_UserIdAndTrip_TripId(Long userId, Long tripId);
 }

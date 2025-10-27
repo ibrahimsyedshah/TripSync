@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "expenses")
@@ -21,8 +23,12 @@ public class Expense {
     @Column
     private Double amount; // expense amount
 
-    @Column
-    private Boolean isPaid; // paid status (e.g., true = "paid", false = "unpaid")
+    @ManyToOne
+    @JoinColumn(name = "paid_by_user_id")
+    private User paidBy;
+
+    @OneToMany(mappedBy = "expense", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ExpenseSplit> expenseSplits = new ArrayList<>();
 
     @ManyToOne
     @JoinColumn(name = "trip_id")

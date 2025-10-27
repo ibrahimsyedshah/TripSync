@@ -70,13 +70,14 @@ class TripServiceTest {
         return t;
     }
 
-    private static TripMember tripMember(long id, String role, User user, Trip trip, LocalDateTime date) {
+    private static TripMember tripMember(long id, String role, User user, Trip trip, LocalDateTime date, boolean isActive) {
         TripMember t = new TripMember();
         t.setRoleId(id);
         t.setRole(role);
         t.setUser(user);
         t.setTrip(trip);
         t.setTimestamp(date);
+        t.setActive(isActive);
         return t;
     }
 
@@ -95,7 +96,8 @@ class TripServiceTest {
                 "img1.jpg", 
                 userId, 
                 LocalDate.now()), 
-            LocalDateTime.now());
+            LocalDateTime.now(),
+            true);
 
         when(tripRepository.findByUserUserId(userId)).thenReturn(List.of(adminTrip));
         when(tripMemberRepository.findByUserUserId(userId)).thenReturn(List.of(duplicateInMemberList));
@@ -268,7 +270,8 @@ class TripServiceTest {
                 "img1.jpg", 
                 43L, 
                 LocalDate.now()),
-            LocalDateTime.now());
+            LocalDateTime.now(),
+            true);
         TripMember m2 = tripMember(
             2L, 
             "editor", 
@@ -278,7 +281,8 @@ class TripServiceTest {
                 "img1.jpg", 
                 48L, 
                 LocalDate.now()),
-            LocalDateTime.now());
+            LocalDateTime.now(),
+            true);
 
         when(tripMemberRepository.findByTripTripId(tripId))
                 .thenReturn(List.of(m1, m2)); // adjust method name to your repo

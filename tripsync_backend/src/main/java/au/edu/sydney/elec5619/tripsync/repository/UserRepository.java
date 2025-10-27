@@ -1,5 +1,6 @@
 package au.edu.sydney.elec5619.tripsync.repository;
 
+import au.edu.sydney.elec5619.tripsync.DTO.ExpenseSplitDTO;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;

@@ -23,7 +23,6 @@ export default function Dashboard() {
 
       if (response.ok) {
         const data = await response.json();
-        console.log(data);
         setTrips(data);
       } else {
         alert("Something went wrong with the request");
@@ -57,11 +56,10 @@ export default function Dashboard() {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        console.log(data);
-        trip.tripId = data.tripId;
-        setTrips([...trips, trip]);
-        setNewTrip({ title: "", imageUrl: "" });
+        const savedTrip = await response.json();
+        console.log(savedTrip);
+        setTrips([...trips, savedTrip]);
+        setNewTrip({ title: "", imageUrl: "", date: "" });
       } else {
         alert("Something went wrong with the request");
       }
