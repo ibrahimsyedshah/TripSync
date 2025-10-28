@@ -6,13 +6,21 @@ import java.util.stream.Collectors;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
+import org.springframework.beans.factory.annotation.Value;
+
+import java.security.Key;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import au.edu.sydney.elec5619.tripsync.repository.UserRepository;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import au.edu.sydney.elec5619.tripsync.model.User;
 import au.edu.sydney.elec5619.tripsync.DTO.UserDTO;
 import au.edu.sydney.elec5619.tripsync.DTO.SigninRequest;
 import au.edu.sydney.elec5619.tripsync.DTO.SignupRequest;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +30,13 @@ public class UserService {
     private UserRepository userRepository; // Inject UserRepository
 
     private final BCryptPasswordEncoder passwordEncoder;
+
+    @Value("R+LaKo7si+FOH0kMMkkXkBCV6vRw6AVa4bkEcfx2Vrc=")
+    private String secret;
+
+    private Key key() {
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
 
     @Autowired
     public UserService(UserRepository userRepository, BCryptPasswordEncoder passwordEncoder) {
@@ -212,5 +227,46 @@ public class UserService {
 
     protected boolean passwordEncoderMatches(String raw, String encoded) {
         return passwordEncoder.matches(raw, encoded);
+    }
+
+    public Optional<User> getUserByEmail(String email) {
+        Optional<User> user = userRepository.findByEmail(email);
+        return user;
+    }
+
+    public String createToken(String email) {
+        return Jwts.builder()
+            .setSubject(email.toLowerCase())
+            .signWith(key())
+            .compact();
+    }
+
+    // Parse the token to get the email back
+    public String parseEmail(String token) {
+        var body = Jwts.parserBuilder()
+            .setSigningKey(key())
+            .build()
+            .parseClaimsJws(token)
+            .getBody();
+        return body.getSubject();
+    }
+
+    @Transactional
+    public void resetPassword(String token, String newPassword) {
+        String email;
+        try {
+            email = parseEmail(token);
+            System.out.println("EMAIL: " + email);
+        }
+        catch (Exception e) {
+            throw new RuntimeException("Invalid token to reset password");
+        }
+
+        User user = userRepository.findByEmail(email)
+        .orElseThrow(() -> new RuntimeException("No user email found to reset password"));
+
+        String encodedNewPassword = passwordEncoder.encode(newPassword);
+        int updated = userRepository.updatePasswordById(user.getUserId(), encodedNewPassword);
+        if (updated == 0) throw new RuntimeException("Failed to update password");
     }
 }
