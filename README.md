@@ -9,6 +9,20 @@ ELEC5619_Practical03_Group_11
 
 **Target users:** Friends, families, student groups, and small teams planning multi-day trips.
 
+## Libraries and versions
+- io.github.cdimascio:dotenv-java:2.3.2
+- org.springframework.boot:spring-boot-starter-actuator
+- org.springframework.boot:spring-boot-starter-data-jpa
+- org.springframework.boot:spring-boot-starter-web
+- org.springframework.security:spring-security-crypto
+- io.jsonwebtoken:jjwt-api:0.11.5
+- io.jsonwebtoken:jjwt-impl:0.11.5
+- io.jsonwebtoken:jjwt-jackson:0.11.5
+- org.projectlombok:lombok
+- org.postgresql:postgresql
+- org.springframework.boot:spring-boot-starter-test
+- org.junit.platform:junit-platform-launcher
+
 ## Functional
 
 * **Authenticate:** Sign up or sign in to the system.
