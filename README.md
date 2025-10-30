@@ -58,6 +58,8 @@ Open two terminals, one for backend and one for frontend
 * Navigate to backend project folder `cd tripsync_backend`
 * Create build folder `./gradlew build`
 * Run TripsyncApplication.java
+* Most of the time an error shows up after running TripsyncApplication.java. You will need to clean build the project using `./gradlew clean build`
+* Re-run TripsyncApplication.java after performing clean build
 
 ### Frontend
 
