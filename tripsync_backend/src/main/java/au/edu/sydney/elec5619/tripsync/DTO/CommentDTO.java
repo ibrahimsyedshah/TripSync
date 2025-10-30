@@ -8,6 +8,8 @@ public class CommentDTO {
     private String content;
     private LocalDateTime timestamp;
 
+    public CommentDTO() {}
+
     public CommentDTO(Long commentId, String username, String content, LocalDateTime timestamp) {
         this.commentId = commentId;
         this.username = username;

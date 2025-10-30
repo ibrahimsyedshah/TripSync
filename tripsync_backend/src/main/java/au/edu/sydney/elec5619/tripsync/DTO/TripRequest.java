@@ -9,6 +9,8 @@ public class TripRequest {
 
     private LocalDate date;
 
+    public TripRequest() {}
+
     public TripRequest(String title, String imageUrl, Long userId, LocalDate date) {
         this.title = title;
         this.imageUrl = imageUrl;

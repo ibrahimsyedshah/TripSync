@@ -35,7 +35,7 @@ public class UserController {
     // Get a single user by ID
     // ------------------------------------------------------------
     @GetMapping("/{userId}")
-    public ResponseEntity<?> getUserById(@PathVariable Long userId) {
+    public ResponseEntity<?> getUserById(@PathVariable("userId") Long userId) {
         try {
             UserDTO user = userService.getUserDTOById(userId);
             return ResponseEntity.ok(user);
@@ -63,7 +63,7 @@ public class UserController {
     // ------------------------------------------------------------
     @PatchMapping("/{userId}/username")
     public ResponseEntity<?> updateUsername(
-            @PathVariable Long userId,
+            @PathVariable("userId") Long userId,
             @RequestBody Map<String, String> request) {
         try {
             String username = request.get("username");
@@ -79,7 +79,7 @@ public class UserController {
     // ------------------------------------------------------------
     @PatchMapping("/{userId}/email")
     public ResponseEntity<?> updateEmail(
-            @PathVariable Long userId,
+            @PathVariable("userId") Long userId,
             @RequestBody Map<String, String> request) {
         try {
             String email = request.get("email");
@@ -95,7 +95,7 @@ public class UserController {
     // ------------------------------------------------------------
     @PatchMapping("/{userId}/profile-picture")
     public ResponseEntity<?> updateProfilePicture(
-            @PathVariable Long userId,
+            @PathVariable("userId") Long userId,
             @RequestBody Map<String, String> request) {
         try {
             String profilePicture = request.get("profilePicture");
@@ -111,7 +111,7 @@ public class UserController {
     // ------------------------------------------------------------
     @PatchMapping("/{userId}/password")
     public ResponseEntity<?> updatePassword(
-            @PathVariable Long userId,
+            @PathVariable("userId") Long userId,
             @RequestBody Map<String, String> request) {
         try {
             String oldPassword = request.get("oldPassword");

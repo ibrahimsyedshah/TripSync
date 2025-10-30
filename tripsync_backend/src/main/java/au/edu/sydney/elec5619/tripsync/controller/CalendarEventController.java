@@ -29,13 +29,13 @@ public class CalendarEventController {
 
     // ✅ Get all events for a trip
     @GetMapping
-    public List<CalendarEvent> getEvents(@PathVariable Long tripId) {
+    public List<CalendarEvent> getEvents(@PathVariable("tripId") Long tripId) {
         return eventRepository.findByTripTripId(tripId);
     }
 
     // ✅ Add a new event
     @PostMapping
-    public CalendarEvent addEvent(@PathVariable Long tripId, @RequestBody CalendarEvent event) {
+    public CalendarEvent addEvent(@PathVariable("tripId") Long tripId, @RequestBody CalendarEvent event) {
         Trip trip = tripRepository.findById(tripId)
                 .orElseThrow(() -> new RuntimeException("Trip not found"));
         event.setTrip(trip);
@@ -50,7 +50,7 @@ public class CalendarEventController {
 
     // ✅ Delete event
     @DeleteMapping("/{eventId}")
-    public void deleteEvent(@PathVariable Long tripId, @PathVariable Long eventId) {
+    public void deleteEvent(@PathVariable("tripId") Long tripId, @PathVariable("eventId") Long eventId) {
         CalendarEvent event = eventRepository.findById(eventId)
                 .orElseThrow(() -> new RuntimeException("Event not found"));
         eventRepository.delete(event);
@@ -58,7 +58,7 @@ public class CalendarEventController {
 
     // ✅ Export all events for a trip as an .ics file (Google/Outlook compatible)
     @GetMapping("/export")
-    public ResponseEntity<byte[]> exportCalendar(@PathVariable Long tripId) {
+    public ResponseEntity<byte[]> exportCalendar(@PathVariable("tripId") Long tripId) {
         List<CalendarEvent> events = eventRepository.findByTripTripId(tripId);
 
         // ✅ Use Australia/Sydney timezone
