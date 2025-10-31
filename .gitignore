@@ -6,8 +6,9 @@
 # =====================
 
 # Gradle
-.gradle
 tripsync_backend/build/
+tripsync_backend/bin/
+tripsync_backend/.gradle/
 !tripsync_backend/gradle/wrapper/gradle-wrapper.jar
 !tripsync_backend/**/src/main/**/build/
 !tripsync_backend/**/src/test/**/build/

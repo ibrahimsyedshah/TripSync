@@ -10,6 +10,8 @@ public class TripDTO {
     private LocalDate date;
     private String role;
 
+    public TripDTO() {}
+
     public TripDTO(Long tripId, String title, String imageUrl, Long userId, LocalDate date, String role) {
         this.tripId = tripId;
         this.title = title;

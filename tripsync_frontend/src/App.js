@@ -9,6 +9,8 @@ import Trip from "./pages/Trip";
 import Calendar from "./pages/Calendar";
 import Navbar from "./components/NavBar";
 import Signup from "./pages/Signup";
+import ResetPassword from "./pages/ResetPassword";
+import ForgotPassword from "./pages/ForgotPassword";
 
 export default function App() {
   return (
@@ -20,6 +22,8 @@ export default function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/forgot" element={<ForgotPassword />} />
+        <Route path="/reset" element={<ResetPassword />} />
         <Route path="/trip/:tripId" element={<Trip />}>
           <Route path="calendar" element={<Calendar />} />
         </Route>

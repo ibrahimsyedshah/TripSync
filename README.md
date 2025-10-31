@@ -9,74 +9,61 @@ ELEC5619_Practical03_Group_11
 
 **Target users:** Friends, families, student groups, and small teams planning multi-day trips.
 
-## Core Features
+## Libraries and versions
+- io.github.cdimascio:dotenv-java:2.3.2
+- org.springframework.boot:spring-boot-starter-actuator
+- org.springframework.boot:spring-boot-starter-data-jpa
+- org.springframework.boot:spring-boot-starter-web
+- org.springframework.security:spring-security-crypto
+- io.jsonwebtoken:jjwt-api:0.11.5
+- io.jsonwebtoken:jjwt-impl:0.11.5
+- io.jsonwebtoken:jjwt-jackson:0.11.5
+- org.projectlombok:lombok
+- org.postgresql:postgresql
+- org.springframework.boot:spring-boot-starter-test
+- org.junit.platform:junit-platform-launcher
 
-* **Real-time itinerary editor:** Day-by-day schedule; drag-and-drop activities; live presence & comments.
-* **Cost splitting:** Add expenses, auto-calculate per-person shares (equal/percentage/custom), settle-up summaries.
-* **Shared calendar export:** One-click iCal/Google/Outlook export; automatic timezone handling.
-* **Invites & roles:** Owner, Editor, Viewer permissions; link or email invites.
-* **Mobile view:** Read & make edits on other devices.
+## Working Functionalities
 
-## High-Level Goals & Success Metrics
+**Authentication**
 
-* **Single source of truth** for trip plans (≥90% of edits done in-app, not external docs).
-* **Frictionless collaboration** (real-time latency < 300 ms for edits).
-* **Trustworthy money flows** (discrepancy rate < 1% and audit trail for expenses).
-* **Low effort exports** (calendar export success > 95%; no manual fix-ups needed).
-* **Privacy & security by default** (all endpoints authenticated; PII encrypted at rest).
+- The system allows users to sign up and log in using an email and password.
+- Users can reset their password through a reset link (The link is sent to the development console)
 
-## Architecture at a Glance
+**Real-Time Itinerary Editor**
 
-* **Front-end (React):** React Frontend with state management and responsive UI.
-* **Back-end (Spring Boot):** REST + WebSocket endpoints; Spring Security (JWT/OAuth2); role-based access; validation & rate-limiting.
-* **Data layer:** SQL (Trips, ItineraryItems, Expenses, Users, Groups, Shares, Invitations, Notifications).
- 
-## Team Roles & Responsibilities
+- Users can create, view, and edit a day-by-day trip schedule.
+- The itinerary displays a list of activities within and across trip days.
+- Real-time updates are shown instantly when collaborators make changes.
+- Users can add and view comments on itinerary items for team communication.
 
-### **1) Product Manager & UX Lead - Asmi**
+**Cost Splitting**
 
-**Responsibilities:**
+- Users can record trip-related expenses.
+- The system automatically calculates per-person expense shares, supporting equal or custom splits.
+- A settle-up summary is generated, showing who owes whom.
 
-* Define MVP scope, roadmap, and user stories.
-* Conduct user research and usability testing.
-* Maintain backlog, prioritise features, and manage sprint planning.
-* Work closely with the designer and developers to ensure a smooth user experience.
+**Shared Calendar Export**
 
-### **2) Front-end Engineer (React) - Masroor**
+- Itinerary items can be exported to external calendars such as Google Calendar with one click.
 
-**Responsibilities:**
+**Invites and Roles**
 
-* Develop the responsive UI for itinerary editing, expense tracking, and calendar export.
-* Implement state management, routing, and offline capabilities.
-* Integrate WebSocket updates for real-time collaboration.
-* Ensure accessibility and cross-browser compatibility.
+- The system supports two roles: Trip Admin and Trip Editor.
+- Members can invite other users to join a trip.
 
-### **3) Back-end Engineer (Spring Boot) - Kevin**
+Role-based permissions are enforced:
 
-**Responsibilities:**
+- Only admins can delete trips.
+- All members can edit trip components including itineraries, expenses, and comments.
+- Editors can only leave a trip.
 
-* Design and implement REST and WebSocket APIs.
-* Build the database schema (SQL) and write secure data access logic.
-* Implement authentication/authorization and role-based access control.
-* Handle business logic for cost-splitting, notifications, and permissions.
+**Web View and User Interface**
 
-### **4) Full-stack & Integration Engineer - Julian**
-
-**Responsibilities:**
-
-* Connect front-end and back-end with efficient API integration.
-* Implement third-party integrations: calendar export, maps/places autocomplete, optional payment links.
-* Handle file uploads for receipts with object storage.
-* Write end-to-end tests across the main user journeys.
-
-### **5) DevOps & QA Engineer - Ibrahim**
-
-**Responsibilities:**
-
-* Set up CI/CD pipelines and containerized deployments.
-* Manage staging and production environments, monitoring, and alerting.
-* Perform security scans and performance tuning.
-* Own automated and manual testing to ensure stable releases.
+- The system provides a web-optimized interface.
+- A consistent navigation structure allows users to switch between Overview, Itinerary, Expenses, Calendar, and Comments without losing context.
+- The interface is responsive and adapts to different devices (desktop, tablet, and mobile).
+- Users edit activities or expenses inline with minimal clicks.
 
 ## How to run
 
@@ -85,8 +72,11 @@ Open two terminals, one for backend and one for frontend
 ### Backend
 
 * Open a terminal
-* Set environmental variables to connect to database
+* Navigate to backend project folder `cd tripsync_backend`
+* Create build folder `./gradlew build`
 * Run TripsyncApplication.java
+* Most of the time an error shows up after running TripsyncApplication.java. You will need to clean build the project using `./gradlew clean build`
+* Re-run TripsyncApplication.java after performing clean build
 
 ### Frontend
 

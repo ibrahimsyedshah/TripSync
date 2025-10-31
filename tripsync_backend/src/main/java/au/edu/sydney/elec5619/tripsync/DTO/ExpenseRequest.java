@@ -8,6 +8,8 @@ public class ExpenseRequest {
     private Long paidByUserId;
     private List<ExpenseSplitDTO> expenseSplits;
 
+    public ExpenseRequest() {}
+
     // Getters and setters
 
     public String getName() { return name; }

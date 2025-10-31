@@ -9,6 +9,8 @@ public class ExpenseDTO {
     private Long paidByUserId;
     private List<ExpenseSplitDTO> expenseSplits;
 
+    public ExpenseDTO() {}
+
     public ExpenseDTO(Long expenseId, String name, Double amount, Long paidByUserId, List<ExpenseSplitDTO> expenseSplits) {
         this.expenseId = expenseId;
         this.name = name;

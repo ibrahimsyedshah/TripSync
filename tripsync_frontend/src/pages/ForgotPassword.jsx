@@ -1,18 +1,30 @@
 import React, { useState } from "react";
-import "../forgot.css";
+import "../styles/forgot.css";
 import { Link } from "react-router-dom";
 
-export default function ForgotPassword() {
-  const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+const BASE_URL = "http://localhost:8081/api/"
 
-  const onSubmit = (e) => {
+export default function ForgotPassword() {
+
+  const [email, setEmail] = useState("");
+
+  const onSubmit = async (e) => {
     e.preventDefault();
-    // TODO: backend call
-    setMessage(
-      "If this email is registered, password reset instructions have been sent."
-    );
-    setEmail(""); // clear field after submission
+    try {
+      const res = await fetch(BASE_URL + "users/forgot", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      if (res.ok) {
+        alert("A password reset link has successfully been sent to your account (Backend console for developers).")
+      } else {
+        alert('Failed to reset password. Please try again.');
+      }
+    } catch (err) {
+      alert('An error occurred.');
+    }
+    setEmail("");
   };
 
   return (
@@ -39,8 +51,6 @@ export default function ForgotPassword() {
             Reset Password
           </button>
         </form>
-
-        {message && <div className="success-message">{message}</div>}
 
         <p className="back-link">
           Remembered your password?{" "}

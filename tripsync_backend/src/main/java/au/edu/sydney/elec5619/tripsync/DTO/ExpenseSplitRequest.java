@@ -5,6 +5,8 @@ public class ExpenseSplitRequest {
     private Double amount;
     private Boolean included;
 
+    public ExpenseSplitRequest() {}
+
     public Long getUserId() { return userId; }
     public void setUserId(Long userId) { this.userId = userId; }
 

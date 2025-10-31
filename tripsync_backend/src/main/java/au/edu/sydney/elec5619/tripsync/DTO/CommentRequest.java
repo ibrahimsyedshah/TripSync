@@ -3,6 +3,8 @@ package au.edu.sydney.elec5619.tripsync.DTO;
 public class CommentRequest {
     private String content;
 
+    public CommentRequest() {}
+
     public CommentRequest(String content) {
         this.content = content;
     }

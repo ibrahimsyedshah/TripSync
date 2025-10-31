@@ -7,6 +7,8 @@ public class TripMemberDTO {
     private String username;
     private boolean isActive;
 
+    public TripMemberDTO() {}
+
     public TripMemberDTO(Long roleId, String role, Long userId, String username, boolean isActive) {
         this.roleId = roleId;
         this.role = role;

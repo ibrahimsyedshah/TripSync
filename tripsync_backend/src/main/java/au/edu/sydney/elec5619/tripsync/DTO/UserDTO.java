@@ -7,6 +7,8 @@ public class UserDTO {
     private String username;
     private String profilePicture;
 
+    public UserDTO() {}
+
     // Constructor
     public UserDTO(Long userId, String email, String username, String profilePicture) {
         this.userId = userId;

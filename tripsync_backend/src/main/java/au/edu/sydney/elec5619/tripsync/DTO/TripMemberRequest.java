@@ -6,6 +6,8 @@ public class TripMemberRequest {
 
     private List<String> emails;
 
+    public TripMemberRequest() {}
+
     public TripMemberRequest(List<String> emails) {
         this.emails = emails;
     }

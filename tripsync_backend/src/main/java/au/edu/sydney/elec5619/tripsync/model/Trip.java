@@ -20,7 +20,7 @@ public class Trip {
     @Column(length = 100)
     private String title; // trip title
 
-    @Column(length = 2048)
+   @Column(name = "image_url", length = 2048)
     private String imageUrl; // URL or path to trip image
 
     @Column

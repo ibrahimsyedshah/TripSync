@@ -5,6 +5,8 @@ public class ExpenseSplitDTO {
     private Double amount;
     private Boolean included;
 
+    public ExpenseSplitDTO() {}
+
     public ExpenseSplitDTO(Long userId, Double amount, Boolean included) {
         this.userId = userId;
         this.amount = amount;

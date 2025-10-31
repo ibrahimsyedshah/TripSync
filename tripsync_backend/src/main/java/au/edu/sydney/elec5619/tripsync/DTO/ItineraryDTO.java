@@ -6,6 +6,8 @@ public class ItineraryDTO {
     private String name;
     private LocalDateTime date;
 
+    public ItineraryDTO() {}
+
     public ItineraryDTO(Long itineraryId, String name, LocalDateTime date) {
         this.itineraryId = itineraryId;
         this.name = name;
