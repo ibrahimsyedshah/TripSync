@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { useAuth } from "../AuthContext";
 const BASE_URL = "http://localhost:8081/api/trip/"
 
 export default function Comment({trip}) {
+  const { user } = useAuth()
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
 
@@ -35,7 +37,7 @@ export default function Comment({trip}) {
     if (!newComment.trim()) return;
 
     try {
-      const response = await fetch(`${BASE_URL}${trip?.tripId}/${trip?.userId}/comments`, {
+      const response = await fetch(`${BASE_URL}${trip?.tripId}/${user?.userId}/comments`, {
         method: "POST",
         headers: { "Content-Type" : "application/json"},
         body: JSON.stringify({ content : newComment })
