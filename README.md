@@ -77,12 +77,6 @@ Role-based permissions are enforced:
 
 - Users edit activities or expenses inline with minimal clicks.
 
-## Architecture at a Glance
-
-* **Front-end (React):** React Frontend with state management and responsive UI.
-* **Back-end (Spring Boot):** REST + WebSocket endpoints; Spring Security (JWT/OAuth2); role-based access; validation & rate-limiting.
-* **Data layer:** SQL (Trips, ItineraryItems, Expenses, Users, Groups, Shares, Invitations, Notifications).
-
 ## How to run
 
 Open two terminals, one for backend and one for frontend
