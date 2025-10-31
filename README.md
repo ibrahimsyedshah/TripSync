@@ -28,25 +28,19 @@ ELEC5619_Practical03_Group_11
 **Authentication**
 
 - The system allows users to sign up and log in using an email and password.
-
 - Users can reset their password through a reset link (The link is sent to the development console)
 
 **Real-Time Itinerary Editor**
 
 - Users can create, view, and edit a day-by-day trip schedule.
-
 - The itinerary displays a list of activities within and across trip days.
-
 - Real-time updates are shown instantly when collaborators make changes.
-
 - Users can add and view comments on itinerary items for team communication.
 
 **Cost Splitting**
 
 - Users can record trip-related expenses.
-
 - The system automatically calculates per-person expense shares, supporting equal or custom splits.
-
 - A settle-up summary is generated, showing who owes whom.
 
 **Shared Calendar Export**
@@ -56,25 +50,19 @@ ELEC5619_Practical03_Group_11
 **Invites and Roles**
 
 - The system supports two roles: Trip Admin and Trip Editor.
-
 - Members can invite other users to join a trip.
 
 Role-based permissions are enforced:
 
 - Only admins can delete trips.
-
 - All members can edit trip components including itineraries, expenses, and comments.
-
 - Editors can only leave a trip.
 
 **Web View and User Interface**
 
 - The system provides a web-optimized interface.
-
 - A consistent navigation structure allows users to switch between Overview, Itinerary, Expenses, Calendar, and Comments without losing context.
-
 - The interface is responsive and adapts to different devices (desktop, tablet, and mobile).
-
 - Users edit activities or expenses inline with minimal clicks.
 
 ## How to run
