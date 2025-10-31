@@ -23,24 +23,59 @@ ELEC5619_Practical03_Group_11
 - org.springframework.boot:spring-boot-starter-test
 - org.junit.platform:junit-platform-launcher
 
-## Functional
+## Working Functionalities
 
-* **Authenticate:** Sign up or sign in to the system.
-* **Profile Editing:** Users can view and edit their corresponding profiles.
-* **Create new trip:** A user can create a new trip, which will be the entry point for adding itineraries and expenses, and having an overview of the trip.
-* **Real-time itinerary editor:** Day-by-day schedule; drag-and-drop activities; live presence & comments.
-* **Add comments to trip:** Users can get trip feedback through comments.
-* **Add new member:** New members can be added to the trip. The new member will be assigned to the editor role upon joining.
-* **Cost splitting:** Add expenses, auto-calculate per-person shares (equal/percentage/custom), settle-up summaries.
-* **Shared calendar export:** One-click iCal/Google/Outlook export; automatic timezone handling.
-* **Mobile view:** Read & make edits on other devices.
+**Authentication**
 
-## Non-functional
+- The system allows users to sign up and log in using an email and password.
 
-* **Single source of truth** for trip plans (≥90% of edits done in-app, not external docs).
-* **Frictionless collaboration** (real-time latency < 300 ms for edits).
-* **Low effort exports** (calendar export success > 95%; no manual fix-ups needed).
-* **Privacy & security by default** Encrypt passwords in the database.
+- Users can reset their password through a reset link (The link is sent to the development console)
+
+**Real-Time Itinerary Editor**
+
+- Users can create, view, and edit a day-by-day trip schedule.
+
+- The itinerary displays a list of activities within and across trip days.
+
+- Real-time updates are shown instantly when collaborators make changes.
+
+- Users can add and view comments on itinerary items for team communication.
+
+**Cost Splitting**
+
+- Users can record trip-related expenses.
+
+- The system automatically calculates per-person expense shares, supporting equal or custom splits.
+
+- A settle-up summary is generated, showing who owes whom.
+
+**Shared Calendar Export**
+
+- Itinerary items can be exported to external calendars such as Google Calendar with one click.
+
+**Invites and Roles**
+
+- The system supports two roles: Trip Admin and Trip Editor.
+
+- Members can invite other users to join a trip.
+
+Role-based permissions are enforced:
+
+- Only admins can delete trips.
+
+- All members can edit trip components including itineraries, expenses, and comments.
+
+- Editors can only leave a trip.
+
+**Web View and User Interface**
+
+- The system provides a web-optimized interface.
+
+- A consistent navigation structure allows users to switch between Overview, Itinerary, Expenses, Calendar, and Comments without losing context.
+
+- The interface is responsive and adapts to different devices (desktop, tablet, and mobile).
+
+- Users edit activities or expenses inline with minimal clicks.
 
 ## Architecture at a Glance
 
