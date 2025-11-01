@@ -5,18 +5,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import au.edu.sydney.elec5619.tripsync.controller.UserController;
 import au.edu.sydney.elec5619.tripsync.DTO.UserDTO;
 import au.edu.sydney.elec5619.tripsync.model.User;
 import au.edu.sydney.elec5619.tripsync.service.UserService;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 public class UserControllerTest {
@@ -115,5 +118,124 @@ public class UserControllerTest {
         ResponseEntity<?> resp = userController.updatePassword(1L, Map.of("oldPassword", "old", "newPassword", "new"));
         assertThat(resp.getStatusCodeValue()).isEqualTo(200);
         assertThat(((Map<?, ?>)resp.getBody()).get("message")).isEqualTo("Password updated successfully");
+    }
+
+    // ======== FORGOT PASSWORD ========
+    @Test
+    void forgot_withExistingEmail_printsResetLink() throws Exception {
+        String email = "test@example.com";
+        User user = new User();
+        user.setEmail(email);
+
+        when(userService.getUserByEmail(email)).thenReturn(Optional.of(user));
+        when(userService.createToken(email)).thenReturn("token123");
+
+        ResponseEntity<Void> response = userController.forgot(Map.of("email", email));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        verify(userService).getUserByEmail(email);
+        verify(userService).createToken(email);
+    }
+
+    @Test
+    void forgot_withNonExistingEmail_doesNothing() {
+        String email = "missing@example.com";
+        when(userService.getUserByEmail(email)).thenReturn(Optional.empty());
+
+        ResponseEntity<Void> response = userController.forgot(Map.of("email", email));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        verify(userService).getUserByEmail(email);
+        verify(userService, never()).createToken(any());
+    }
+
+    // ======== RESET PASSWORD ========
+    @Test
+    void resetPassword_success() throws Exception {
+        String token = "token123";
+        String newPassword = "newpass";
+
+        doNothing().when(userService).resetPassword(token, newPassword);
+
+        ResponseEntity<Void> response = userController.reset(Map.of(
+                "token", token,
+                "newPassword", newPassword
+        ));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        verify(userService).resetPassword(token, newPassword);
+    }
+
+    @Test
+    void resetPassword_invalidPayload_throwsException() {
+        // token missing
+        Map<String,String> payload = Map.of("newPassword", "abc");
+
+        try {
+            userController.reset(payload);
+        } catch (ResponseStatusException e) {
+            assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(e.getReason()).isEqualTo("Invalid payload");
+        }
+
+        // newPassword missing
+        payload = Map.of("token", "token123");
+
+        try {
+            userController.reset(payload);
+        } catch (ResponseStatusException e) {
+            assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(e.getReason()).isEqualTo("Invalid payload");
+        }
+    }
+
+    @Test
+    void updateUsername_serviceThrows_returnsBadRequest() throws Exception {
+        when(userService.updateUsername(1L, "badname")).thenThrow(new Exception("Username error"));
+
+        ResponseEntity<?> resp = userController.updateUsername(1L, Map.of("username", "badname"));
+
+        assertThat(resp.getStatusCodeValue()).isEqualTo(400);
+        assertThat(((Map<?, ?>) resp.getBody()).get("error")).isEqualTo("Username error");
+    }
+
+    @Test
+    void updateEmail_serviceThrows_returnsBadRequest() throws Exception {
+        when(userService.updateEmail(1L, "bademail@test.com")).thenThrow(new Exception("Email error"));
+
+        ResponseEntity<?> resp = userController.updateEmail(1L, Map.of("email", "bademail@test.com"));
+
+        assertThat(resp.getStatusCodeValue()).isEqualTo(400);
+        assertThat(((Map<?, ?>) resp.getBody()).get("error")).isEqualTo("Email error");
+    }
+
+    @Test
+    void updateProfilePicture_serviceThrows_returnsBadRequest() throws Exception {
+        when(userService.updateProfilePicture(1L, "badpic")).thenThrow(new Exception("Profile picture error"));
+
+        ResponseEntity<?> resp = userController.updateProfilePicture(1L, Map.of("profilePicture", "badpic"));
+
+        assertThat(resp.getStatusCodeValue()).isEqualTo(400);
+        assertThat(((Map<?, ?>) resp.getBody()).get("error")).isEqualTo("Profile picture error");
+    }
+
+    @Test
+    void updatePassword_serviceThrows_returnsBadRequest() throws Exception {
+        doThrow(new Exception("Password error")).when(userService).updatePassword(1L, "old", "new");
+
+        ResponseEntity<?> resp = userController.updatePassword(1L, Map.of("oldPassword", "old", "newPassword", "new"));
+
+        assertThat(resp.getStatusCodeValue()).isEqualTo(400);
+        assertThat(((Map<?, ?>) resp.getBody()).get("error")).isEqualTo("Password error");
+    }
+
+    @Test
+    void getUserById_serviceThrows_returnsNotFound() throws Exception {
+        when(userService.getUserDTOById(1L)).thenThrow(new Exception("Not found"));
+
+        ResponseEntity<?> resp = userController.getUserById(1L);
+
+        assertThat(resp.getStatusCodeValue()).isEqualTo(404);
+        assertThat(((Map<?, ?>) resp.getBody()).get("error")).isEqualTo("Not found");
     }
 }

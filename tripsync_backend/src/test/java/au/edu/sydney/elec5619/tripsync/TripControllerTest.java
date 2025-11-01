@@ -1,15 +1,12 @@
 package au.edu.sydney.elec5619.tripsync;
 
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.*;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,6 +14,8 @@ import java.util.List;
 import java.util.Optional;
 
 import au.edu.sydney.elec5619.tripsync.DTO.*;
+import au.edu.sydney.elec5619.tripsync.model.CalendarEvent;
+import au.edu.sydney.elec5619.tripsync.model.Expense;
 import au.edu.sydney.elec5619.tripsync.model.Itinerary;
 import au.edu.sydney.elec5619.tripsync.model.Trip;
 import au.edu.sydney.elec5619.tripsync.repository.CalendarEventRepository;
@@ -287,6 +286,19 @@ public class TripControllerTest {
     }
 
     @Test
+    void addItinerary_tripNotFound_throwsRuntimeException() {
+        long tripId = 200L;
+        ItineraryRequest request = itineraryRequest("Test", LocalDateTime.now());
+
+        ItineraryDTO dto = new ItineraryDTO(1L, "Test", LocalDateTime.now());
+        when(itineraryService.addItinerary(tripId, request)).thenReturn(dto);
+
+        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> tripController.addItinerary(tripId, request));
+    }
+
+    @Test
     void itineraryRequestDTO() {
         LocalDateTime now = LocalDateTime.now();
         ItineraryRequest itinerary = itineraryRequest("Hiking", now);
@@ -450,5 +462,157 @@ public class TripControllerTest {
         assertEquals(1L, response.getBody().getCommentId());
         assertEquals("Hello there", response.getBody().getContent());
         verify(commentService).addComment(tripId, userId, request);
+    }
+
+    // ======= MEMBERS MANAGEMENT =======
+
+    @Test
+    void getActiveTripMembers_returnsActiveMembers() {
+        long tripId = 55L;
+        var m1 = member(1L, "ADMIN", 101L, "alice", true);
+        var m2 = member(2L, "EDITOR", 102L, "bob", true);
+
+        when(tripService.getActiveTripMembers(tripId)).thenReturn(List.of(m1, m2));
+
+        ResponseEntity<List<TripMemberDTO>> resp = tripController.getActiveTripMembers(tripId);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertEquals(2, resp.getBody().size());
+        assertEquals("alice", resp.getBody().get(0).getUsername());
+        assertEquals("bob", resp.getBody().get(1).getUsername());
+        verify(tripService).getActiveTripMembers(tripId);
+    }
+
+    @Test
+    void addMembers_invokesServiceAndReturns204() {
+        long tripId = 77L;
+        TripMemberRequest req = new TripMemberRequest();
+        req.setEmails(List.of("a@x.com", "b@x.com"));
+
+        ResponseEntity<Void> resp = tripController.addMembers(tripId, req);
+
+        verify(tripService).addMember(tripId, req.getEmails());
+        assertEquals(HttpStatus.NO_CONTENT, resp.getStatusCode());
+    }
+
+    @Test
+    void removeMember_invokesServiceAndReturns204() {
+        long tripId = 88L;
+        long userId = 99L;
+
+        ResponseEntity<Void> resp = tripController.removeMember(tripId, userId);
+
+        verify(tripService).removeMember(userId, tripId);
+        assertEquals(HttpStatus.NO_CONTENT, resp.getStatusCode());
+    }
+
+    // ======= EXPENSE UPDATE & DELETE =======
+
+    @Test
+    void updateExpense_returnsUpdatedExpense() {
+        long tripId = 10L;
+        long expenseId = 55L;
+        var req = expenseRequest("Lunch", 80.0);
+        var updated = expense(55L, "Lunch", 80.0, 101L, List.of());
+
+        when(expenseService.updateExpense(tripId, expenseId, req)).thenReturn(updated);
+
+        ResponseEntity<ExpenseDTO> resp = tripController.updateExpense(tripId, expenseId, req);
+
+        assertEquals(HttpStatus.OK, resp.getStatusCode());
+        assertEquals(55L, resp.getBody().getExpenseId());
+        assertEquals("Lunch", resp.getBody().getName());
+        assertEquals(80.0, resp.getBody().getAmount());
+        verify(expenseService).updateExpense(tripId, expenseId, req);
+    }
+
+    @Test
+    void deleteExpense_success_returnsNoContent() {
+        long expenseId = 999L;
+        Expense exp = new Expense();
+        exp.setExpenseId(expenseId);
+        when(expenseService.findById(expenseId)).thenReturn(Optional.of(exp));
+
+        ResponseEntity<Void> resp = tripController.deleteExpense(expenseId);
+
+        verify(expenseService).findById(expenseId);
+        verify(expenseService).deleteExpense(expenseId);
+        assertEquals(HttpStatus.NO_CONTENT, resp.getStatusCode());
+    }
+
+    @Test
+    void deleteExpense_notFound_throwsRuntimeException() {
+        long expenseId = 555L;
+        when(expenseService.findById(expenseId)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> tripController.deleteExpense(expenseId));
+        verify(expenseService).findById(expenseId);
+    }
+
+    // ======= ITINERARY DELETE =======
+
+    @Test
+    void deleteItinerary_removesItineraryAndMatchingCalendarEvent() {
+        long tripId = 3L;
+        long itineraryId = 4L;
+
+        Itinerary itinerary = new Itinerary();
+        itinerary.setItineraryId(itineraryId);
+        itinerary.setName("Tour");
+        itinerary.setDate(LocalDateTime.of(2025, 6, 10, 10, 0));
+
+        when(itineraryService.findById(itineraryId)).thenReturn(Optional.of(itinerary));
+
+        CalendarEvent e1 = new CalendarEvent();
+        e1.setTitle("Tour");
+        e1.setStart(LocalDateTime.of(2025, 6, 10, 10, 0));
+
+        CalendarEvent e2 = new CalendarEvent();
+        e2.setTitle("Different");
+        e2.setStart(LocalDateTime.of(2025, 6, 10, 10, 0));
+
+        when(calendarEventRepository.findByTripTripId(tripId)).thenReturn(List.of(e1, e2));
+
+        ResponseEntity<Void> resp = tripController.deleteItinerary(tripId, itineraryId);
+
+        verify(calendarEventRepository).delete(e1);
+        verify(itineraryService).deleteItinerary(itineraryId);
+        assertEquals(HttpStatus.NO_CONTENT, resp.getStatusCode());
+    }
+
+    @Test
+    void deleteItinerary_noMatchingEvent_deletesItineraryOnly() {
+        long tripId = 3L;
+        long itineraryId = 5L;
+
+        Itinerary itinerary = new Itinerary();
+        itinerary.setItineraryId(itineraryId);
+        itinerary.setName("Tour");
+        itinerary.setDate(LocalDateTime.of(2025, 6, 10, 10, 0));
+
+        when(itineraryService.findById(itineraryId)).thenReturn(Optional.of(itinerary));
+
+        CalendarEvent e1 = new CalendarEvent();
+        e1.setTitle("Different");
+        e1.setStart(LocalDateTime.of(2025, 6, 10, 11, 0));
+
+        when(calendarEventRepository.findByTripTripId(tripId)).thenReturn(List.of(e1));
+
+        ResponseEntity<Void> resp = tripController.deleteItinerary(tripId, itineraryId);
+
+        verify(calendarEventRepository, never()).delete(e1);
+        verify(itineraryService).deleteItinerary(itineraryId);
+        assertEquals(HttpStatus.NO_CONTENT, resp.getStatusCode());
+    }
+
+    @Test
+    void deleteItinerary_notFound_throwsRuntimeException() {
+        long tripId = 3L;
+        long itineraryId = 44L;
+
+        when(itineraryService.findById(itineraryId)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> tripController.deleteItinerary(tripId, itineraryId));
+        verify(itineraryService).findById(itineraryId);
     }
 }

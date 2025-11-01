@@ -310,4 +310,136 @@ class TripServiceTest {
         assertTrue(out.isEmpty());
         verify(tripMemberRepository).findByTripTripId(tripId);
     }
+
+    // ======= TRIP MEMBER MANAGEMENT =======
+    @Test
+    void getActiveTripMembers_returnsList() {
+        Long tripId = 1L;
+
+        Trip t = trip(1L, "Trip1", "img1", 10L, LocalDate.now());
+        User u = user(10L);
+        TripMember m = tripMember(100L, "editor", u, t, LocalDateTime.now(), true);
+
+        when(tripMemberRepository.findByTripTripIdAndIsActiveTrue(tripId))
+                .thenReturn(List.of(m));
+
+        List<TripMemberDTO> result = tripService.getActiveTripMembers(tripId);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).getUserId()).isEqualTo(10L);
+        assertThat(result.get(0).isActive()).isTrue();
+    }
+
+    @Test
+    void getActiveTripMembers_emptyList() {
+        Long tripId = 99L;
+        when(tripMemberRepository.findByTripTripIdAndIsActiveTrue(tripId))
+                .thenReturn(List.of());
+
+        List<TripMemberDTO> result = tripService.getActiveTripMembers(tripId);
+
+        assertThat(result).isEmpty();
+        verify(tripMemberRepository).findByTripTripIdAndIsActiveTrue(tripId);
+    }
+
+    @Test
+    void addMember_success_newMember() {
+        Long tripId = 1L;
+        Trip t = trip(tripId, "Trip1", "img1", 10L, LocalDate.now());
+        User u = user(10L);
+        List<String> emails = List.of("alice@example.com");
+
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(t));
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(u));
+        when(tripMemberRepository.findByUser_UserIdAndTrip_TripId(10L, tripId))
+                .thenReturn(Optional.empty());
+        when(tripMemberRepository.save(any(TripMember.class)))
+                .thenAnswer(inv -> inv.getArgument(0));
+
+        tripService.addMember(tripId, emails);
+
+        verify(tripMemberRepository).save(any(TripMember.class));
+    }
+
+    @Test
+    void addMember_existingInactive_reactivates() {
+        Long tripId = 1L;
+        Trip t = trip(tripId, "Trip1", "img1", 10L, LocalDate.now());
+        User u = user(10L);
+        TripMember m = tripMember(100L, "editor", u, t, LocalDateTime.now(), false); // inactive
+        List<String> emails = List.of("alice@example.com");
+
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(t));
+        when(userRepository.findByEmail("alice@example.com")).thenReturn(Optional.of(u));
+        when(tripMemberRepository.findByUser_UserIdAndTrip_TripId(10L, tripId))
+                .thenReturn(Optional.of(m));
+        when(tripMemberRepository.save(m)).thenReturn(m);
+
+        tripService.addMember(tripId, emails);
+
+        assertThat(m.isActive()).isTrue();
+        verify(tripMemberRepository).save(m);
+    }
+
+    @Test
+    void addMember_noEmails_throws() {
+        Long tripId = 1L;
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                tripService.addMember(tripId, List.of()));
+        assertThat(ex.getMessage()).isEqualTo("No emails received");
+    }
+
+    @Test
+    void addMember_tripNotFound_throws() {
+        Long tripId = 1L;
+        List<String> emails = List.of("alice@example.com");
+        when(tripRepository.findById(tripId)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                tripService.addMember(tripId, emails));
+        assertThat(ex.getMessage()).isEqualTo("Trip not found");
+    }
+
+    @Test
+    void addMember_emailNotFound_skips() {
+        Long tripId = 1L;
+        Trip t = trip(tripId, "Trip1", "img1", 10L, LocalDate.now());
+        List<String> emails = List.of("bob@example.com");
+
+        when(tripRepository.findById(tripId)).thenReturn(Optional.of(t));
+        when(userRepository.findByEmail("bob@example.com")).thenReturn(Optional.empty());
+
+        tripService.addMember(tripId, emails);
+
+        verify(tripMemberRepository, never()).save(any());
+    }
+
+    @Test
+    void removeMember_success() {
+        Long tripId = 1L;
+        User u = user(10L);
+        Trip t = trip(tripId, "Trip1", "img1", 10L, LocalDate.now());
+        TripMember m = tripMember(100L, "editor", u, t, LocalDateTime.now(), true);
+
+        when(tripMemberRepository.findByUser_UserIdAndTrip_TripId(10L, tripId))
+                .thenReturn(Optional.of(m));
+        when(tripMemberRepository.save(m)).thenReturn(m);
+
+        tripService.removeMember(10L, tripId);
+
+        assertThat(m.isActive()).isFalse();
+        verify(tripMemberRepository).save(m);
+    }
+
+    @Test
+    void removeMember_notFound_throws() {
+        Long tripId = 1L;
+        when(tripMemberRepository.findByUser_UserIdAndTrip_TripId(10L, tripId))
+                .thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () ->
+                tripService.removeMember(10L, tripId));
+
+        assertThat(ex.getMessage()).isEqualTo("No member found");
+    }
 }
