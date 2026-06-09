@@ -1,5 +1,4 @@
 # TripSync
-ELEC5619_Practical03_Group_11
 
 ## Project Overview
 
